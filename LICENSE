@@ -1,21 +1,26 @@
-MIT License
+Proprietary Copyright Notice and Terms of Use
 
-Copyright (c) 2026 Gleb Aleshin
+Copyright © 2026 Dr Gleb Aleshin. All rights reserved except as set out below.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+These terms apply to the source code, simulations and related materials owned
+by Dr Gleb Aleshin in versions of the project distributed with this notice.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You may use the simulations on the official project website free of charge
+for non-commercial personal use and for classroom teaching and learning.
+This includes demonstrating the simulations in class and sharing links to
+the official site.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Except as permitted by this notice, applicable law or the existing rights
+described below, copying, redistribution, republication and commercial use
+require prior written permission from Dr Gleb Aleshin. This includes
+rehosting the simulations, selling access to them or incorporating them into
+a commercial product or service.
+
+Versions previously released under the MIT Licence remain available under
+that licence, subject to its terms. The prior licence text is preserved in
+the project history:
+https://github.com/glebkms/draleshin/blob/ae6c9f875f203d9f48afc5a649d88cf27d37a7a6/LICENSE
+
+Third-party materials remain subject to their respective licences and
+notices. Rights granted under the GitHub Terms of Service also continue to
+apply.

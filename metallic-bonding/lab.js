@@ -9,11 +9,11 @@
     paused: matchMedia("(prefers-reduced-motion: reduce)").matches,
     power: false,
     circuitDrift: 0,
-    heating: false,
-    heaterLevel: 0,
     strikes: 0,
     impact: 0,
     shift: 0,
+    resetDelay: 0,
+    slideReset: false,
     time: 0
   };
   const experiments = {
@@ -36,18 +36,22 @@
       topic: "Heat",
       concept: "Which solid warms up faster?",
       explain: "In the metal, moving delocalised electrons collide with ions and transfer energy to them. In the ionic solid, energy passes directly between neighbouring ions as they vibrate around fixed positions. The ionic solid in this comparison transfers heat more slowly.",
-      task: "Heat both samples. Watch electrons bump ions in the metal and neighbouring ions bump each other in the ionic solid. Compare the two right-end readings."
+      task: "Switch on each heater beside its sample. Watch the ionic vibrations grow more vigorous and compare the two right-end readings."
     },
     hammer: {
       heading: "Malleability and alloys",
       topic: "Hammer test",
       concept: "Which sample changes shape more?",
       explain: "",
-      task: "Strike the pure metal once. Switch to the alloy and strike it once with the same force. Compare how far the top layer moves."
+      task: "Compare the first strike on each sample. Then strike the pure metal repeatedly to see its upper layers slide to the end and reset."
     }
   };
   const heat = new Float64Array(12);
   const ionicHeat = new Float64Array(heat.length);
+  const heatSamples = [
+    { name: "metal", values: heat, diffusivity: 10, on: false, level: 0, button: byId("heat-metal") },
+    { name: "ionic solid", values: ionicHeat, diffusivity: 2.8, on: false, level: 0, button: byId("heat-ionic") }
+  ];
   const heatNext = new Float64Array(heat.length);
   const firstStrike = { pure: null, alloy: null };
   const random = (max) => Math.random() * max;
@@ -80,6 +84,7 @@
   const slipPlane = 218.5;
   const ionicOffset = 248;
   const swingTime = .72;
+  const pureSlideLimit = 130;
   const alloySites = new Set([3, 14, 19, 25, 31, 42]);
   const ions = Array.from({ length: 45 }, (_, index) => {
     const row = Math.floor(index / 9);
@@ -90,14 +95,13 @@
     const row = Math.floor(index / ionicColumns);
     const column = index % ionicColumns;
     const negative = (row + column) % 2 === 1;
-    return { x: 163 + column * 42.75, y: 151 + ionicOffset + row * 45, row, column, negative, radius: negative ? 22 : 19 };
+    return { x: 163 + column * 42.75, y: 151 + ionicOffset + row * 45, row, column, negative, radius: negative ? 22 : 19, phase: row * .85 - column * 1.5 };
   });
   const electrons = ions.map((_, index) => freeElectron(index));
   const spacingX = new Float64Array(electrons.length);
   const spacingY = new Float64Array(electrons.length);
   const canvas = byId("lattice");
   const ctx = canvas.getContext("2d");
-  const heaterButton = byId("action");
   const powerButton = byId("power");
   const hammerButton = byId("strike");
   const pauseButton = byId("pause");
@@ -107,7 +111,8 @@
   const comparison = byId("comparison");
 
   const alloy = () => lab.sample === "alloy";
-  const topLayerShift = () => Math.min(lab.strikes * (alloy() ? 5 : 53), alloy() ? 15 : 90);
+  const topLayerShift = () => Math.min(lab.strikes * (alloy() ? 5 : 53), alloy() ? 15 : pureSlideLimit);
+  const activeHeaters = () => heatSamples.filter((sample) => sample.on);
   const degrees = (value) => Math.round(20 + 150 * value) + " °C";
   const modelDistance = (value) => Math.round(value) + " model units";
   function freeElectron(index) {
@@ -130,9 +135,14 @@
     switch (lab.mode) {
       case "electricity":
         return lab.power ? "Power on · net electron drift from − to +" : "Power off · random electron motion";
-      case "heat":
-        return lab.heating ? "Heating both left ends · compare the right ends" : "Heater off · compare how heat spreads in each solid";
+      case "heat": {
+        const active = activeHeaters();
+        if (active.length === 2) return "Heating both left ends · compare the right ends";
+        if (active.length === 1) return `Heating the ${active[0].name} · the other heater is off`;
+        return "Both heaters off · use the switch next to each sample";
+      }
       case "hammer":
+        if (lab.slideReset) return "The upper layers reached the end and reset. Strike again to start a new trial.";
         if (!lab.strikes) return "Strike the sample and watch the upper layers.";
         return alloy() ? "Large ions obstruct the sliding layer, so the alloy shifts only slightly." : "The upper layers slide across the lower layers. The electrons still bind them together.";
       default:
@@ -184,16 +194,19 @@
     byId("task-title").textContent = lab.mode === "hammer" ? "Compare the two samples" : "Try this";
     readout.textContent = modelReadout();
     byId("stage-description").textContent = lab.mode === "heat"
-      ? "The metal is shown above the ionic solid. Both are heated at the left. The ionic solid contains alternating positive and negative ions that pass energy along as they vibrate."
+      ? "The metal is above the ionic solid. Each sample has its own heater at the left. The ionic solid contains alternating positive and negative ions that vibrate in all directions and bump their neighbours."
       : [alloy() ? "Different-sized positive ions distort the lattice." : "Positive metal ions vibrate around their lattice positions.", modelReadout()].join(" ");
-    const engaged = lab.power || lab.heating;
-    const labels = { structure: "Random motion", electricity: lab.power ? "Power on" : "Power off", heat: lab.heating ? "Heating both samples" : "Heater off", hammer: lab.strikes ? "Sample struck" : "Ready to strike" };
+    const heating = activeHeaters().length;
+    const engaged = lab.power || heating > 0;
+    const labels = { structure: "Random motion", electricity: lab.power ? "Power on" : "Power off", heat: ["Both heaters off", "One heater on", "Both heaters on"][heating], hammer: lab.strikes ? "Sample struck" : "Ready to strike" };
     status.textContent = lab.paused ? "Motion paused" : labels[lab.mode];
     status.classList.toggle("active", !lab.paused && (engaged || lab.strikes > 0));
-    heaterButton.hidden = lab.mode !== "heat";
-    heaterButton.textContent = lab.heating ? "Turn heater off" : "Heat both left ends";
-    heaterButton.classList.toggle("engaged", lab.heating);
-    heaterButton.setAttribute("aria-pressed", lab.heating);
+    for (const { button, name, on } of heatSamples) {
+      button.hidden = lab.mode !== "heat";
+      button.textContent = on ? "Off" : "Heat";
+      button.setAttribute("aria-label", on ? `Turn off the ${name} heater` : `Heat the ${name}`);
+      button.setAttribute("aria-pressed", on);
+    }
     powerButton.hidden = lab.mode !== "electricity";
     powerButton.textContent = lab.power ? "Power off" : "Power on";
     powerButton.setAttribute("aria-label", lab.power ? "Switch power off" : "Switch power on");
@@ -214,13 +227,16 @@
   function resetTrial({ clearComparison = false } = {}) {
     lab.power = false;
     resetCircuitMotion();
-    lab.heating = false;
-    lab.heaterLevel = 0;
+    for (const sample of heatSamples) {
+      sample.on = false;
+      sample.level = 0;
+      sample.values.fill(0);
+    }
     lab.strikes = 0;
     lab.shift = 0;
     lab.impact = 0;
-    heat.fill(0);
-    ionicHeat.fill(0);
+    lab.resetDelay = 0;
+    lab.slideReset = false;
     ions.forEach((ion) => { ion.bump = 0; });
     electrons.forEach((electron, index) => {
       Object.assign(electron, freeElectron(index));
@@ -262,15 +278,20 @@
     lab.power = !lab.power;
     renderState();
   });
-  heaterButton.addEventListener("click", () => {
-    lab.heating = !lab.heating;
-    renderState();
-  });
+  for (const sample of heatSamples) {
+    sample.button.addEventListener("click", () => {
+      sample.on = !sample.on;
+      renderState();
+    });
+  }
   hammerButton.addEventListener("click", () => {
-    if (lab.impact > 0) return;
+    if (lab.impact > 0 || lab.resetDelay > 0) return;
+    lab.slideReset = false;
     lab.strikes++;
-    if (lab.strikes === 1) firstStrike[lab.sample] = topLayerShift();
-    if (lab.paused) lab.shift = topLayerShift();
+    const target = topLayerShift();
+    if (lab.strikes === 1) firstStrike[lab.sample] = target;
+    if (!alloy() && target === pureSlideLimit) lab.resetDelay = .75;
+    if (lab.paused) lab.shift = target;
     else lab.impact = swingTime;
     renderState();
   });
@@ -283,10 +304,12 @@
     }
     let hotIons = null;
     if (lab.mode === "heat") {
-      const rate = lab.heating ? 2 : 5;
-      lab.heaterLevel += (Number(lab.heating) - lab.heaterLevel) * (1 - Math.exp(-dt * rate));
-      diffuseHeat(heat, 10, dt);
-      diffuseHeat(ionicHeat, 2.8, dt);
+      for (const sample of heatSamples) {
+        const rate = sample.on ? 2 : 5;
+        sample.level += (Number(sample.on) - sample.level) * (1 - Math.exp(-dt * rate));
+        diffuseHeat(sample, dt);
+      }
+      for (const ion of ionicIons) ion.phase += dt * (5 + localHeat(ion.x, ionicHeat) * 2.1);
       hotIons = ions.map((ion) => {
         ion.bump = Math.max(0, ion.bump - dt);
         return { ion, ...metalIonPosition(ion) };
@@ -432,13 +455,13 @@
     }
   }
 
-  function diffuseHeat(values, diffusivity, dt) {
+  function diffuseHeat({ values, diffusivity, level }, dt) {
+    const cooling = .06 + (1 - level) * .35;
     for (let i = 0; i < values.length; i++) {
       const before = values[Math.max(0, i - 1)];
       const after = values[Math.min(values.length - 1, i + 1)];
-      const source = i === 0 ? lab.heaterLevel * (1 - values[i]) * 15 : 0;
+      const source = i === 0 ? level * (1 - values[i]) * 15 : 0;
       const transfer = diffusivity * (before + after - 2 * values[i]);
-      const cooling = .06 + (1 - lab.heaterLevel) * .35;
       heatNext[i] = limit(values[i] + dt * (transfer + source - values[i] * cooling), 0, 1);
     }
     values.set(heatNext);
@@ -598,16 +621,15 @@
 
   function drawCircuit() {
     const wireColour = lab.power ? "#64899f" : "#546f80";
-    for (const lane of lanes) {
-      line(lane.outgoing.points, "#101d28", 11);
-      line(lane.returning.points, "#101d28", 11);
+    // Draw each bundle as a solid contact strip. The electron paths are unchanged.
+    const outgoingLead = [[324, wireY], [93, wireY], [93, top + 5]];
+    const returnLead = [[711, top + 5], ...lanes[0].returning.points.slice(2)];
+    for (const path of [outgoingLead, returnLead]) {
+      line(path, "#101d28", 11);
+      line(path, wireColour, 7);
     }
-    for (const lane of lanes) {
-      line(lane.outgoing.points, wireColour, 7);
-      line(lane.returning.points, wireColour, 7);
-    }
-    roundedBox(left - 4, top, 8, bottom - top, 3, "#879faa", "#a6c5d4");
-    roundedBox(right - 4, top, 8, bottom - top, 3, "#879faa", "#a6c5d4");
+    drawContactStrip(89, left + 3, left);
+    drawContactStrip(right - 3, 715, right);
     drawBulb();
     for (const electron of circuitElectrons) {
       const [x, y, inMetal] = circuitPosition(electron);
@@ -625,14 +647,24 @@
     }
   }
 
-  function drawHeater(y) {
+  function drawContactStrip(start, end, edge) {
+    const metallic = ctx.createLinearGradient(start, 0, end, 0);
+    metallic.addColorStop(0, "#314d60");
+    metallic.addColorStop(.42, "#4e6c7d");
+    metallic.addColorStop(1, "#344e5e");
+    roundedBox(start, top, end - start, bottom - top, 4, metallic, "#6b8a9d");
+    line([[edge, top + 2], [edge, bottom - 2]], "#9ab3bf", 3);
+  }
+
+  function drawHeater(y, level) {
     const glow = ctx.createRadialGradient(120, y, 8, 120, y, 93);
-    glow.addColorStop(0, `rgba(247,124,67,${lab.heaterLevel * .48})`);
+    glow.addColorStop(0, `rgba(247,124,67,${level * .48})`);
     glow.addColorStop(1, "#f77c4300");
     circle(120, y, 93, glow);
+    line([[103, y], [116, y]], "#ab806b", 3);
     roundedBox(114, y - 89, 24, 178, 7, "#41383b", "#866b63");
     ctx.save();
-    ctx.globalAlpha = lab.heaterLevel;
+    ctx.globalAlpha = level;
     roundedBox(114, y - 89, 24, 178, 7, "#f57b4e", "#ffd19b");
     ctx.restore();
     for (let slit = y - 70; slit < y + 81; slit += 19) {
@@ -739,14 +771,8 @@
     ctx.save();
     ctx.clip(path);
     ctx.fillStyle = "#142b42";
-    ctx.fillRect(left, top, right - left + 90, bottom - top);
+    ctx.fillRect(left, top, right - left + pureSlideLimit, bottom - top);
     if (lab.mode === "heat") drawThermalFill(top, heat);
-    if (!alloy()) {
-      for (let row = 0; row < 5; row++) {
-        const y = 151 + 45 * row;
-        line([[left + layerShift(y), y], [right + layerShift(y), y]], "#719ab43b", 1.5);
-      }
-    }
     if (lab.mode === "structure" || lab.mode === "hammer") drawMetalElectrons();
     for (const ion of ions) {
       const { x, y, radius, changed, blocksSlip } = metalIonPosition(ion);
@@ -770,21 +796,35 @@
     drawThermalFill(y, ionicHeat);
     const vibratingIons = ionicIons.map((ion) => {
       const warmth = localHeat(ion.x, ionicHeat);
-      // The local vibration travels along the row while each ion stays near its own site.
-      const vibration = Math.sin(lab.time * 6 - ion.column * 1.5 + ion.row * .85);
-      const x = limit(ion.x + vibration * (.55 + warmth * 3.5), left + ion.radius, right - ion.radius);
-      return { ...ion, x };
+      const amplitude = .95 + warmth * 6.5;
+      return {
+        ...ion,
+        x: ion.x + Math.sin(ion.phase) * amplitude,
+        y: ion.y + Math.sin(ion.phase * 1.23 + ion.column * .83) * amplitude
+      };
     });
     vibratingIons.forEach((ion, index) => {
-      if (ion.column === 0) return;
-      const neighbour = vibratingIons[index - 1];
-      const overlap = neighbour.x + neighbour.radius + ion.radius - ion.x;
-      if (overlap <= 0) return;
-      const leftMove = Math.min(overlap / 2, neighbour.x - left - neighbour.radius);
-      neighbour.x -= leftMove;
-      ion.x = Math.min(ion.x + overlap - leftMove, right - ion.radius);
+      if (ion.column > 0) separateIonicPair(vibratingIons[index - 1], ion);
+      if (ion.row > 0) separateIonicPair(vibratingIons[index - ionicColumns], ion);
     });
-    for (const ion of vibratingIons) drawIon(ion.x, ion.y, ion.radius, ion.negative ? "negative" : "positive");
+    for (const ion of vibratingIons) {
+      const x = limit(ion.x, left + ion.radius, right - ion.radius);
+      const ionY = limit(ion.y, y + ion.radius, bottom + ionicOffset - ion.radius);
+      drawIon(x, ionY, ion.radius, ion.negative ? "negative" : "positive");
+    }
+  }
+
+  function separateIonicPair(first, second) {
+    const dx = second.x - first.x;
+    const dy = second.y - first.y;
+    const distance = Math.hypot(dx, dy);
+    const overlap = first.radius + second.radius - distance;
+    if (overlap <= 0 || !distance) return;
+    const correction = overlap / (2 * distance);
+    first.x -= dx * correction;
+    first.y -= dy * correction;
+    second.x += dx * correction;
+    second.y += dy * correction;
   }
 
   function drawAnnotations() {
@@ -817,7 +857,7 @@
 
   function drawHeatComparison() {
     const metalOffset = -62;
-    drawHeater(middle + metalOffset);
+    drawHeater(middle + metalOffset, heatSamples[0].level);
     ctx.save();
     ctx.translate(0, metalOffset);
     drawMaterial();
@@ -825,7 +865,7 @@
     label("METAL", 400, top + metalOffset - 24, "#a5dfff", 20, "center");
     thermalLabels(heat, bottom + metalOffset + 20, "Electrons bump ions and pass on energy");
 
-    drawHeater(middle + ionicOffset);
+    drawHeater(middle + ionicOffset, heatSamples[1].level);
     drawIonicSolid();
     label("IONIC SOLID", 400, top + ionicOffset - 11, "#a9ebd8", 20, "center");
     thermalLabels(ionicHeat, bottom + ionicOffset + 21, "Neighbouring ions bump and pass on energy");
@@ -856,6 +896,16 @@
   new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
   let lastFrame;
   let lastReadout = 0;
+  function resetHammerAtEnd(elapsed) {
+    if (lab.mode !== "hammer" || lab.impact > 0 || lab.resetDelay <= 0) return;
+    lab.resetDelay = Math.max(0, lab.resetDelay - elapsed);
+    if (lab.resetDelay > 0) return;
+    lab.strikes = 0;
+    lab.shift = 0;
+    lab.slideReset = true;
+    renderState();
+  }
+
   function tick(now) {
     const elapsed = Math.min((now - (lastFrame ?? now)) / 1000, .034);
     lastFrame = now;
@@ -869,6 +919,7 @@
         lastReadout = now;
       }
     }
+    resetHammerAtEnd(elapsed);
     requestAnimationFrame(tick);
   }
   renderState();
@@ -897,15 +948,18 @@
   const quizContent = [
     {
       tiles: ["negative ions", "regular layers", "delocalised electrons", "molecules", "electrostatic attraction", "positive metal ions", "fixed electrons"],
-      answers: ["positive metal ions", "regular layers", "electrostatic attraction", "delocalised electrons"]
+      answers: ["positive metal ions", "regular layers", "electrostatic attraction", "delocalised electrons"],
+      hints: ["What charge is left on a metal atom when it loses outer electrons?", "Look for repeating rows in the pure metal model.", "Think about the force between opposite charges.", "Which particles can move throughout the lattice?"]
     },
     {
       tiles: ["electrical charge", "positive ions only", "stay in fixed positions", "delocalised electrons", "thermal energy", "drift through the lattice"],
-      answers: ["delocalised electrons", "drift through the lattice", "electrical charge"]
+      answers: ["delocalised electrons", "drift through the lattice", "electrical charge"],
+      hints: ["Follow the mobile negative particles in the wire.", "Compare their overall motion with the power on and off.", "A current is a flow of what quantity?"]
     },
     {
       tiles: ["transfer energy to the cooler handle", "gain kinetic energy", "lose kinetic energy", "carry energy only at the hot end"],
-      answers: ["gain kinetic energy", "transfer energy to the cooler handle"]
+      answers: ["gain kinetic energy", "transfer energy to the cooler handle"],
+      hints: ["The electrons move faster at the hot end. What kind of energy increases with speed?", "Which part of the spoon gains energy as the electrons move through the metal?"]
     }
   ];
   const scores = quizContent.map(() => 0);
@@ -921,7 +975,7 @@
   });
 
   function setupQuestion(question, page) {
-    const { tiles, answers } = quizContent[page];
+    const { tiles, answers, hints } = quizContent[page];
     const placements = answers.map(() => null);
     const blanks = [...question.querySelectorAll("[data-slot]")];
     const controls = byId("answer-controls").content.cloneNode(true);
@@ -929,24 +983,37 @@
     question.append(controls);
     const wordBank = question.querySelector(".word-bank");
     const feedback = question.querySelector(".feedback");
+    const hintList = question.querySelector(".answer-hints");
+    const attemptLabel = question.querySelector(".attempts");
+    const checkAnswer = question.querySelector(".check-answer");
+    const clearAnswer = question.querySelector(".clear-answer");
+    const maxAttempts = 2;
+    let attempts = 0;
+    let finished = false;
     let selectedTile = null;
-    let checked = false;
+    let submitted = null;
 
     function renderTiles() {
       blanks.forEach((blank, index) => {
         const tile = placements[index];
+        const marked = submitted !== null && tile === submitted[index];
         const isCorrect = tile === answers[index];
-        const result = checked ? (isCorrect ? ", correct" : ", try again") : "";
+        const result = marked ? (isCorrect ? ", correct" : ", incorrect") : "";
         blank.textContent = tile ?? "";
         blank.setAttribute("aria-label", `Box ${index + 1}, ${tile ?? "empty"}${result}`);
         blank.classList.toggle("filled", tile !== null);
-        blank.classList.toggle("correct", checked && isCorrect);
-        blank.classList.toggle("incorrect", checked && !isCorrect);
+        blank.classList.toggle("correct", marked && isCorrect);
+        blank.classList.toggle("incorrect", marked && !isCorrect);
+        blank.disabled = finished;
       });
       for (const button of wordBank.children) {
         button.setAttribute("aria-pressed", selectedTile === button.textContent);
         button.classList.toggle("used", placements.includes(button.textContent));
+        button.disabled = finished;
       }
+      checkAnswer.disabled = clearAnswer.disabled = finished;
+      const remaining = maxAttempts - attempts;
+      attemptLabel.textContent = finished && scores[page] > 0 ? "Question complete" : `${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining`;
     }
 
     function updateScore(points) {
@@ -954,21 +1021,14 @@
       byId("marks").textContent = scores.reduce((sum, score) => sum + score, 0) + " / 9 marks";
     }
 
-    function clearCheck() {
-      checked = false;
-      feedback.textContent = "";
-      feedback.className = "feedback";
-      updateScore(0);
-    }
-
     function placeTile(index, tile) {
+      if (finished) return;
       if (tile) {
         const previous = placements.indexOf(tile);
         if (previous !== -1) placements[previous] = null;
       }
       placements[index] = tile;
       selectedTile = null;
-      clearCheck();
       renderTiles();
     }
 
@@ -984,24 +1044,35 @@
       wordBank.append(button);
     });
     blanks.forEach((blank, index) => blank.addEventListener("click", () => placeTile(index, selectedTile)));
-    question.querySelector(".check-answer").addEventListener("click", () => {
+    checkAnswer.addEventListener("click", () => {
+      if (finished) return;
       if (placements.includes(null)) {
         feedback.textContent = "Fill all the boxes before checking.";
         feedback.className = "feedback retry";
         return;
       }
-      const points = answers.filter((answer, index) => answer === placements[index]).length;
-      const correct = points === answers.length;
-      checked = true;
-      feedback.textContent = `${points} / ${answers.length}. ${correct ? "All boxes are correct." : "Revisit the boxes marked ‘try again’ or outlined in amber."}`;
+      attempts++;
+      submitted = [...placements];
+      const missedHints = hints.filter((_, index) => submitted[index] !== answers[index]);
+      const correct = missedHints.length === 0;
+      finished = correct || attempts === maxAttempts;
+      const points = correct ? answers.length : 0;
+      feedback.textContent = correct ? `${points} / ${answers.length}. All boxes are correct.` : finished
+        ? `0 / ${answers.length}. Both attempts used. Review the hints below.`
+        : "Use these hints to revise your answer.";
       feedback.className = "feedback " + (correct ? "good" : "retry");
+      hintList.replaceChildren(...missedHints.map((hint) => {
+        const item = document.createElement("li");
+        item.textContent = hint;
+        return item;
+      }));
+      hintList.hidden = correct;
       updateScore(points);
       renderTiles();
     });
-    question.querySelector(".clear-answer").addEventListener("click", () => {
+    clearAnswer.addEventListener("click", () => {
       placements.fill(null);
       selectedTile = null;
-      clearCheck();
       renderTiles();
     });
     makeTilesDraggable(question, wordBank, blanks, placeTile);
@@ -1014,7 +1085,7 @@
     question.addEventListener("pointerdown", (event) => {
       if (!event.isPrimary || event.button !== 0) return;
       suppressPointerClick = false;
-      const tile = event.target.closest(".word, .blank.filled");
+      const tile = event.target.closest(".word:not(:disabled), .blank.filled:not(:disabled)");
       if (!tile) return;
       drag = { tile, id: event.pointerId, x: event.clientX, y: event.clientY, preview: null };
     });

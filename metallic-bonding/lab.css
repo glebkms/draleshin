@@ -98,15 +98,25 @@ canvas { width: 100%; height: auto; display: block; }
   left: 50%; top: 18.7%; transform: translate(-50%, -50%);
   min-height: clamp(24px, 4.5cqw, 38px); padding: .27rem clamp(.36rem, 1.25cqw, .8rem);
   font-size: clamp(.6875rem, 1.55cqw, .875rem); white-space: nowrap;
-  color: #ecf9ff; background: #294e63; border-color: #85b7cd;
+  color: #fff6f5; background: #af3936; border-color: #f3928a;
   border-radius: 5px; box-shadow: 0 2px 4px #06131be0;
 }
-.power-control:hover { background: #3c6c83; }
+.power-control:hover { background: #c44945; }
 .power-control[aria-pressed="true"] { background: #24483c; border-color: #9fe7b6; }
 .hammer-control {
   left: 1.6%; top: 54%; width: 14.5%; min-height: 36px;
   padding: .28rem .18rem; font-size: clamp(.6875rem, 1.55cqw, .875rem); line-height: 1.12;
 }
+.heater-control {
+  left: 1.1%; width: 12.4%; transform: translateY(-50%);
+  min-height: clamp(25px, 4.7cqw, 39px); padding: .22rem .12rem;
+  font-size: clamp(.6875rem, 1.55cqw, .875rem);
+  background: #49372c; color: #fff0dd; border-color: #d39469;
+}
+.heater-control:hover { background: #694832; }
+.heater-control[aria-pressed="true"] { background: #f6ab72; color: #341b12; border-color: #ffe2be; }
+.heater-metal { top: 27%; }
+.heater-ionic { top: 73.6%; }
 .legend {
   display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; padding: .82rem 1rem;
   color: #d7e2eb; font-size: .865rem;
@@ -145,6 +155,10 @@ canvas { width: 100%; height: auto; display: block; }
 .question-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: .26rem; margin-bottom: .83rem; }
 .question-nav button { padding-inline: .27rem; border-color: var(--line); }
 .question-marks { display: block; margin-bottom: .28rem; color: var(--muted); font-size: .82rem; }
+.question .attempts { color: #adc1d3; }
+.answer-hints { color: #e3d9c9; line-height: 1.55; padding-inline-start: 1.25rem; margin-block: .48rem 0; font-size: .9rem; }
+.answer-hints li + li { margin-top: .25rem; }
+.blank:disabled { opacity: 1; cursor: default; }
 .question h3 { font-size: 1.05rem; line-height: 1.38; }
 .question > p { font-size: .9rem; }
 .question .sentence { line-height: 1.85; margin-block: .65rem; }

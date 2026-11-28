@@ -36,7 +36,7 @@
       topic: "Heat",
       concept: "Which solid warms up faster?",
       explain: "In the metal, moving delocalised electrons collide with ions and transfer energy to them. In the ionic solid, energy passes directly between neighbouring ions as they vibrate around fixed positions. The ionic solid in this comparison transfers heat more slowly.",
-      task: "Heat both samples. Watch for flashes where particles bump and compare the two right-end readings."
+      task: "Heat both samples. Watch electrons bump ions in the metal and neighbouring ions bump each other in the ionic solid. Compare the two right-end readings."
     },
     hammer: {
       heading: "Malleability and alloys",
@@ -64,13 +64,19 @@
   const lanes = [145, 181, 219, 258, 301, 337].map((y, index) => ({
     y,
     metalSlots: index % 2 === 0 ? 8 : 7,
+    phaseOffset: (index * .37) % 1,
+    nextPass: random(.3),
+    passes: [],
     outgoing: wirePath([[324, wireY], [93, wireY], [93, y], [left, y]]),
     returning: wirePath([[right, y], [711, y], [711, wireY], [590, wireY], [581, 52], [569, 52], [560, wireY], [476, wireY]])
   }));
   // Regular spacing gives every lane about one mobile electron per metal ion.
-  const circuitElectrons = lanes.flatMap((lane, index) => Array.from({ length: lane.metalSlots + 2 * leadSlots }, (_, slot) => ({
-    lane, phase: slot + (index * .37) % 1, along: 0, across: 0, nextAlong: 0, nextAcross: 0, turn: random(.35)
-  })));
+  const circuitElectrons = lanes.flatMap((lane) => {
+    lane.electrons = Array.from({ length: lane.metalSlots + 2 * leadSlots }, (_, slot) => ({
+      lane, slot, along: 0, across: 0, nextAlong: 0, nextAcross: 0, turn: random(.35), pass: null
+    }));
+    return lane.electrons;
+  });
   const slipPlane = 218.5;
   const ionicOffset = 248;
   const swingTime = .72;
@@ -207,7 +213,7 @@
 
   function resetTrial({ clearComparison = false } = {}) {
     lab.power = false;
-    lab.circuitDrift = 0;
+    resetCircuitMotion();
     lab.heating = false;
     lab.heaterLevel = 0;
     lab.strikes = 0;
@@ -298,6 +304,7 @@
 
   function moveCircuitElectrons(dt) {
     if (lab.power) lab.circuitDrift += dt * 1.16;
+    for (const lane of lanes) moveCircuitPasses(lane, dt);
     const response = 1 - Math.exp(-dt * 8);
     for (const electron of circuitElectrons) {
       electron.turn -= dt;
@@ -309,6 +316,44 @@
       electron.along += (electron.nextAlong - electron.along) * response;
       electron.across += (electron.nextAcross - electron.across) * response;
     }
+  }
+
+  function resetCircuitMotion() {
+    lab.circuitDrift = 0;
+    for (const lane of lanes) {
+      lane.passes.length = 0;
+      lane.nextPass = random(.25);
+      for (const electron of lane.electrons) electron.pass = null;
+    }
+  }
+
+  function moveCircuitPasses(lane, dt) {
+    for (const pass of lane.passes) {
+      pass.elapsed += dt;
+      if (pass.elapsed < pass.duration) continue;
+      const { forward, backward } = pass;
+      lane.electrons[forward.slot] = backward;
+      lane.electrons[backward.slot] = forward;
+      [forward.slot, backward.slot] = [backward.slot, forward.slot];
+      forward.pass = backward.pass = null;
+    }
+    lane.passes = lane.passes.filter((pass) => pass.elapsed < pass.duration);
+    lane.nextPass -= dt;
+    if (lane.nextPass > 0) return;
+    lane.nextPass = .14 + random(.27);
+    const duration = .48 + random(.37);
+    const candidates = lane.electrons.filter((electron) => {
+      const phase = circuitPhase(electron);
+      const next = lane.electrons[(electron.slot + 1) % lane.electrons.length];
+      // Keep passes inside the metal even if power is switched on partway through.
+      return !electron.pass && !next.pass && phase >= leadSlots && phase + 1 + duration * 1.16 < leadSlots + lane.metalSlots;
+    });
+    if (!candidates.length) return;
+    const forward = candidates[Math.floor(random(candidates.length))];
+    const backward = lane.electrons[(forward.slot + 1) % lane.electrons.length];
+    const pass = { forward, backward, elapsed: 0, duration, side: random(1) > .5 ? 1 : -1 };
+    forward.pass = backward.pass = pass;
+    lane.passes.push(pass);
   }
 
   function electronSpacing() {
@@ -343,13 +388,11 @@
       }
       const warmth = localHeat(electron.x);
       electron.warmth += (warmth - electron.warmth) * (1 - Math.exp(-dt * 5));
-      const velocity = 48 + electron.warmth * 94;
-      const vx = Math.cos(electron.angle) * velocity + spacingX[index];
-      const vy = Math.sin(electron.angle) * velocity + spacingY[index];
-      electron.angle = Math.atan2(vy, vx);
-      const speed = Math.hypot(vx, vy) || 1;
-      electron.x += vx / speed * velocity * dt;
-      electron.y += vy / speed * velocity * dt;
+      const velocity = 84 + electron.warmth * 86;
+      const sidewaysPressure = Math.cos(electron.angle) * spacingY[index] - Math.sin(electron.angle) * spacingX[index];
+      electron.angle += limit(sidewaysPressure / velocity * 11, -8, 8) * dt;
+      electron.x += Math.cos(electron.angle) * velocity * dt;
+      electron.y += Math.sin(electron.angle) * velocity * dt;
       if (electron.y < top + 5 || electron.y > bottom - 5) {
         electron.y = limit(electron.y, top + 5, bottom - 5);
         electron.angle *= -1;
@@ -368,7 +411,7 @@
     for (const { ion, x, y, radius, warmth } of sites) {
       const dx = electron.x - x;
       const dy = electron.y - y;
-      const contact = radius + 4;
+      const contact = radius + 2;
       const inward = vx * dx + vy * dy;
       if (Math.abs(dx) >= contact || Math.abs(dy) >= contact || inward >= 0 || dx * dx + dy * dy >= contact * contact) continue;
       const distance = Math.hypot(dx, dy);
@@ -476,15 +519,23 @@
     return path.points.at(-1);
   }
 
+  function circuitPhase(electron, displacement = 0) {
+    const { lane, slot } = electron;
+    const loopSlots = lane.electrons.length;
+    return (slot + lane.phaseOffset + lab.circuitDrift + displacement + loopSlots) % loopSlots;
+  }
+
   function circuitPosition(electron) {
-    const { lane, along, across } = electron;
+    const { lane, along, across, pass } = electron;
     const { metalSlots } = lane;
-    const loopSlots = metalSlots + 2 * leadSlots;
-    const phase = (electron.phase + lab.circuitDrift + along * .18 + loopSlots) % loopSlots;
+    const progress = pass ? pass.elapsed / pass.duration : 0;
+    const direction = pass?.forward === electron ? 1 : -1;
+    const phase = circuitPhase(electron, direction * progress ** 2 * (3 - 2 * progress) + along * .18);
     const posInMetal = (phase - leadSlots) / metalSlots;
     if (posInMetal >= 0 && posInMetal < 1) {
       const room = Math.sin(Math.PI * posInMetal);
-      return [left + posInMetal * (right - left), lane.y + across * (3 + room * 13), true];
+      const arc = pass ? Math.sin(Math.PI * progress) * 13 * direction * pass.side : 0;
+      return [left + posInMetal * (right - left), limit(lane.y + across * (3 + room * 13) + arc, top + 5, bottom - 5), true];
     }
     const outgoing = phase < leadSlots;
     const fraction = outgoing ? phase / leadSlots : (phase - leadSlots - metalSlots) / leadSlots;
@@ -668,11 +719,8 @@
       const x = limit(electron.x + layerShift(y), left + offset + 3, right + offset - 3);
       const warmth = electron.warmth;
       const colour = warmth > .35 ? "#ffdf9c" : "#acdefc";
-      const trail = lab.power ? 10 : warmth * 15;
-      if (trail > 1) {
-        const angle = lab.power ? 0 : electron.angle;
-        line([[x - trail * Math.cos(angle), y - trail * Math.sin(angle)], [x, y]], warmth > .35 ? "#ffc47077" : "#82d5ff69", 1.5);
-      }
+      const trail = 7 + warmth * 10;
+      line([[x - trail * Math.cos(electron.angle), y - trail * Math.sin(electron.angle)], [x, y]], warmth > .35 ? "#ffc47077" : "#82d5ff69", 1.5);
       drawElectron(x, y, colour);
     }
   }
@@ -724,19 +772,19 @@
       const warmth = localHeat(ion.x, ionicHeat);
       // The local vibration travels along the row while each ion stays near its own site.
       const vibration = Math.sin(lab.time * 6 - ion.column * 1.5 + ion.row * .85);
-      const x = ion.x + vibration * (.55 + warmth * 2.6);
-      return { ...ion, x, warmth };
+      const x = limit(ion.x + vibration * (.55 + warmth * 3.5), left + ion.radius, right - ion.radius);
+      return { ...ion, x };
     });
     vibratingIons.forEach((ion, index) => {
-      drawIon(ion.x, ion.y, ion.radius, ion.negative ? "negative" : "positive");
       if (ion.column === 0) return;
       const neighbour = vibratingIons[index - 1];
-      const gap = ion.x - ion.radius - neighbour.x - neighbour.radius;
-      const warmth = Math.min(ion.warmth, neighbour.warmth);
-      if (gap < .75 && warmth > .13) {
-        drawCollision(ion.x - ion.radius - gap / 2, ion.y, (1 - gap / .75) * warmth * 1.8);
-      }
+      const overlap = neighbour.x + neighbour.radius + ion.radius - ion.x;
+      if (overlap <= 0) return;
+      const leftMove = Math.min(overlap / 2, neighbour.x - left - neighbour.radius);
+      neighbour.x -= leftMove;
+      ion.x = Math.min(ion.x + overlap - leftMove, right - ion.radius);
     });
+    for (const ion of vibratingIons) drawIon(ion.x, ion.y, ion.radius, ion.negative ? "negative" : "positive");
   }
 
   function drawAnnotations() {

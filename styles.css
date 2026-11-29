@@ -95,15 +95,62 @@ h1 {
   padding: 12px 12px 22px;
   background: radial-gradient(ellipse at center, #153a4a99, #091a2880 73%);
 }
-.carbon-atom { display: block; width: 100%; max-width: 390px; margin: auto; }
-.carbon-shells { fill: none; stroke: #77adc0; stroke-width: 1.35; }
-.carbon-protons { fill: #ffb16d; stroke: #ffd1a9; stroke-width: 1; }
-.carbon-neutrons { fill: #86a3c3; stroke: #bad0e8; stroke-width: 1; }
-.carbon-electrons { fill: #88edfa; stroke: #dcfaff; stroke-width: 1; }
+.atom-cloud {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  aspect-ratio: 9 / 7;
+  margin: auto;
+  background: radial-gradient(ellipse closest-side, #4bbeda24, transparent 96%);
+}
+.cloud-samples {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cloud-samples.shimmering {
+  opacity: .74;
+  animation: cloud-shimmer 4.8s ease-in-out infinite alternate;
+}
+.carbon-nucleus {
+  position: absolute;
+  width: 13%;
+  max-width: 46px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 6px #f6bf8a66);
+}
+@keyframes cloud-shimmer {
+  from { opacity: .48; }
+  to { opacity: 1; }
+}
+.cloud-paused .shimmering { animation-play-state: paused; }
 .hero-model figcaption { display: grid; gap: 10px; }
 .atom-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 14px; font-size: .84rem; color: var(--muted); }
 .atom-key span::before { content: ''; display: inline-block; width: .55rem; height: .55rem; margin-right: 6px; border-radius: 50%; background: var(--particle); }
 .proton-key { --particle: #ffb16d; }.neutron-key { --particle: #86a3c3; }.electron-key { --particle: #88edfa; }
+.cloud-caption {
+  max-width: 32ch;
+  margin: 0 auto;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.cloud-motion {
+  justify-self: center;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: #c7dbe6;
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+.cloud-motion:hover { border-color: var(--cyan); }
+.cloud-motion:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
 .demo-section { padding: 35px 0 90px; }
 .section-heading { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: end; margin-bottom: 28px; }
@@ -200,5 +247,7 @@ footer { min-height: 92px; display: flex; align-items: center; justify-content: 
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .cloud-samples.shimmering { animation: none; }
+  .cloud-motion { display: none; }
   .launch-button { transition: none; }
 }

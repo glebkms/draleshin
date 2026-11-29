@@ -93,3 +93,28 @@ input[type=range]{appearance:none;width:100%;height:43px;background:transparent}
 @keyframes win-pop{0%{transform:scale(.94)}55%{transform:scale(1.025)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.celebrating [role=status]{animation:none}}
 .reaction-ring{filter:drop-shadow(0 0 2px #fff099)}
+
+/* The homepage uses the same cell in a compact frame. */
+.electrolysis-preview { background: #071522; }
+.electrolysis-preview body { min-width: 0; overflow: hidden; background: none; }
+.electrolysis-preview .app { width: 100%; padding: 0; }
+.electrolysis-preview .app > :not(.workspace),
+.electrolysis-preview .workspace > :not(.stage-card),
+.electrolysis-preview .stage-card > :not(.stage),
+.electrolysis-preview :is(.electrode-labels, .supply-switch, .paused-overlay, .ion-key) { display: none; }
+.electrolysis-preview .workspace { display: block; }
+.electrolysis-preview .stage-card { border: 0; border-radius: 0; }
+.electrolysis-preview .stage svg { width: 100%; min-width: 0; }
+.preview-motion {
+  position: absolute;
+  right: 8px;
+  bottom: 5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 9px;
+  background: #091623;
+  color: var(--text);
+  font-size: .875rem;
+}
+.preview-motion:hover { border-color: var(--cyan); }
+.preview-motion:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }

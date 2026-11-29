@@ -37,6 +37,8 @@ for(const [id,name,metal,halogen,source] of [
   DATA.molten.push({id,name,ions:[c.ions[0],a.ions[1]],cat:c.cat,an:a.an,source});
 }
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const isPreview = document.documentElement.classList.contains('electrolysis-preview');
+let animationFrame;
 const state={mode:'aqueous',running:false,speed:1,time:0,deposit:0,last:performance.now(),ions:[],products:[]};
 const svgNS='http://www.w3.org/2000/svg';
 const el={app:$('#app'),select:$('#electrolyte'),status:$('#status span'),power:$('#power'),speed:$('#speed'),speedOut:$('#speed-out'),liquid:$('#liquid'),ionLayer:$('#ion-layer'),productLayer:$('#product-layer'),electronLayer:$('#electron-layer'),coat:$('#metal-coat')};
@@ -50,6 +52,7 @@ function liquidMetalProduct(product) {
 function populate(){
   el.select.replaceChildren(...DATA[state.mode].map(item=>new Option(item.name,item.id)));
   if(state.mode==='molten') el.select.value='pbbr2-m';
+  if (isPreview) el.select.value = 'cuso4';
   updateExperiment(true);
 }
 function updateExperiment(reset=true){
@@ -376,10 +379,37 @@ function animate(now){
     advanceMetalFilm(dt,state.running && t>4.9 && t<6.1);
   }
   advanceProducts(dt);
-  requestAnimationFrame(animate)
+  animationFrame = requestAnimationFrame(animate);
 }
 
 $$('[data-mode]').forEach(b=>b.addEventListener('click',()=>{state.mode=b.dataset.mode;$$('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));populate()}));
 el.select.addEventListener('change',()=>updateExperiment(true));el.power.addEventListener('click',()=>togglePower());$('#reset').addEventListener('click',()=>{togglePower(false);resetAnimation()});el.speed.addEventListener('input',()=>{state.speed=+el.speed.value;el.speedOut.textContent=`${state.speed}×`});
 $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>{$$('[data-tab]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-selected',String(x===b))});$('#products-panel').classList.toggle('hidden',b.dataset.tab!=='products');$('#rules-panel').classList.toggle('hidden',b.dataset.tab!=='rules')}));
-populate();togglePower(false);requestAnimationFrame(animate);
+populate();
+togglePower(isPreview);
+
+if (isPreview) {
+  const motionButton = $('#preview-motion');
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = motionPreference.matches;
+
+  function setPaused(value) {
+    paused = value;
+    if (paused) {
+      cancelAnimationFrame(animationFrame);
+    } else {
+      state.last = performance.now();
+      animationFrame = requestAnimationFrame(animate);
+    }
+    motionButton.textContent = paused ? 'Play animation' : 'Pause animation';
+  }
+
+  motionButton.hidden = false;
+  setPaused(paused);
+  motionButton.addEventListener('click', () => setPaused(!paused));
+  motionPreference.addEventListener('change', ({matches}) => {
+    if (matches && !paused) setPaused(true);
+  });
+} else {
+  animationFrame = requestAnimationFrame(animate);
+}

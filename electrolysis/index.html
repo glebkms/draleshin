@@ -6,7 +6,12 @@
   <meta name="theme-color" content="#07131f">
   <meta name="description" content="An interactive GCSE electrolysis simulator for molten and aqueous electrolytes.">
   <title>GCSE Electrolysis Lab</title>
-  <link rel="stylesheet" href="styles.css">
+  <script>
+    if (new URLSearchParams(location.search).get('preview') === 'cuso4') {
+      document.documentElement.classList.add('electrolysis-preview');
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css?v=2">
 </head>
 <body>
   <main class="app" id="app">
@@ -111,6 +116,7 @@
           </div>
           </div>
           <div class="paused-overlay" id="paused-overlay"><span>Power off · random ion motion</span></div>
+          <button type="button" class="preview-motion" id="preview-motion" hidden>Pause animation</button>
         </div>
         <section class="flow-note" aria-labelledby="electrolysis-heading">
           <h2 id="electrolysis-heading">How electrolysis works</h2>
@@ -159,6 +165,6 @@
     <footer>© Dr Gleb Aleshin. Made with assistance of AI</footer>
   </main>
   <script src="quiz.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

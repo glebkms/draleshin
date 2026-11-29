@@ -86,17 +86,24 @@ h1 {
   font-weight: 700;
 }
 
-.hero-model { position: relative; min-height: 300px; }
-.atom { position: absolute; width: 160px; height: 160px; border: 1px solid rgba(73, 210, 238, .22); border-radius: 50%; }
-.atom i { position: absolute; inset: 20px; border: 1px solid rgba(73, 210, 238, .18); border-radius: 50%; transform: rotate(60deg) scaleY(.36); }
-.atom i + i { transform: rotate(-60deg) scaleY(.36); }
-.atom b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.1rem; color: var(--cyan); }
-.atom-one { top: 28px; left: 6%; animation: float 7s ease-in-out infinite; }
-.atom-two { right: 4%; bottom: 18px; width: 190px; height: 190px; border-color: rgba(255, 202, 104, .22); animation: float 8s ease-in-out infinite reverse; }
-.atom-two i { border-color: rgba(255, 202, 104, .2); }
-.atom-two b { color: var(--gold); }
-.bond { position: absolute; left: 37%; top: 48%; width: 42%; height: 1px; background: linear-gradient(90deg, var(--cyan), var(--gold)); transform: rotate(24deg); opacity: .45; }
-@keyframes float { 50% { transform: translateY(-12px) rotate(4deg); } }
+.hero-model {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  padding: 12px 12px 22px;
+  background: radial-gradient(ellipse at center, #153a4a99, #091a2880 73%);
+}
+.carbon-atom { display: block; width: 100%; max-width: 390px; margin: auto; }
+.carbon-shells { fill: none; stroke: #77adc0; stroke-width: 1.35; }
+.carbon-protons { fill: #ffb16d; stroke: #ffd1a9; stroke-width: 1; }
+.carbon-neutrons { fill: #86a3c3; stroke: #bad0e8; stroke-width: 1; }
+.carbon-electrons { fill: #88edfa; stroke: #dcfaff; stroke-width: 1; }
+.hero-model figcaption { display: grid; gap: 10px; }
+.atom-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 14px; font-size: .84rem; color: var(--muted); }
+.atom-key span::before { content: ''; display: inline-block; width: .55rem; height: .55rem; margin-right: 6px; border-radius: 50%; background: var(--particle); }
+.proton-key { --particle: #ffb16d; }.neutron-key { --particle: #86a3c3; }.electron-key { --particle: #88edfa; }
 
 .demo-section { padding: 35px 0 90px; }
 .section-heading { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: end; margin-bottom: 28px; }
@@ -149,6 +156,8 @@ h1 {
 .left-cell { left: 10%; } .right-cell { right: 10%; background: rgba(49, 163, 187, .27); }
 .bridge { position: absolute; left: 30%; right: 30%; bottom: 70px; height: 67px; border: 12px solid #ccd8d0; border-bottom: 0; border-radius: 55px 55px 0 0; opacity: .82; }
 
+.salts-visual { display: grid; place-items: center; background: radial-gradient(ellipse at center, #1c4560, #071725 75%); }
+.salts-visual svg { width: min(82%, 390px); height: 94%; }
 .metallic-visual { display: grid; place-items: center; background: radial-gradient(ellipse at center, #20374e, #071725 72%); }
 .metallic-lattice { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(.55rem, 1.4vw, 1.15rem); padding: 1rem; }
 .metallic-lattice b { display: grid; place-items: center; width: clamp(1.75rem, 3.6vw, 2.6rem); aspect-ratio: 1; border: 1px solid #f6c79c; border-radius: 50%; background: linear-gradient(140deg, #ffcb9c, #c88862); color: #4a302a; }
@@ -162,7 +171,6 @@ h1 {
 footer { min-height: 92px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; }
 
 @media (min-width: 1080px) {
-  .demo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .card-body { display: flex; flex-direction: column; }
   .demo-card { display: flex; flex-direction: column; }
   .card-visual { flex: 0 0 240px; }
@@ -182,7 +190,7 @@ footer { min-height: 92px; display: flex; align-items: center; justify-content: 
 
 @media (max-width: 520px) {
   h1 { font-size: 2.7rem; }
-  .hero-model { transform: scale(.86); margin-block: -18px; }
+  .hero-model { max-width: 360px; }
   .card-visual { height: 210px; }
   .card-body { padding: 23px; }
   .beaker { left: 17%; right: 17%; }
@@ -192,6 +200,5 @@ footer { min-height: 92px; display: flex; align-items: center; justify-content: 
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .atom { animation: none; }
   .launch-button { transition: none; }
 }

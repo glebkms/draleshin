@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#07131f">
   <meta name="description" content="Interactive chemistry teaching demonstrations by Dr Gleb Aleshin.">
   <title>Dr Gleb Aleshin · Interactive Chemistry</title>
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -24,14 +24,36 @@
         <h1 id="page-title">Interactive models for the classroom</h1>
         <p class="intro">Choose a demonstration, change the conditions and watch the chemistry respond. Each model is designed for discussion, prediction and independent exploration.</p>
         <div class="level-key" aria-label="Available curriculum levels">
-          <span>GCSE</span><span>A-level</span><span>3 live demonstrations</span>
+          <span>GCSE</span><span>A-level</span><span>4 live demonstrations</span>
         </div>
       </div>
-      <div class="hero-model" aria-hidden="true">
-        <div class="atom atom-one"><i></i><i></i><b>e⁻</b></div>
-        <div class="atom atom-two"><i></i><i></i><b>+</b></div>
-        <div class="bond"></div>
-      </div>
+      <figure class="hero-model">
+        <svg class="carbon-atom" viewBox="0 0 330 268" role="img" aria-labelledby="carbon-title carbon-description">
+          <title id="carbon-title">Carbon-12 shell model</title>
+          <desc id="carbon-description">The nucleus contains six protons and six neutrons. A neutral atom has two electrons in the first shell and four in the second shell. The drawing is schematic and is not to scale.</desc>
+          <g class="carbon-shells">
+            <circle cx="165" cy="132" r="59"/><circle cx="165" cy="132" r="107"/>
+          </g>
+          <g class="carbon-protons">
+            <circle cx="137" cy="116" r="8"/><circle cx="175" cy="116" r="8"/>
+            <circle cx="155" cy="133" r="8"/><circle cx="193" cy="133" r="8"/>
+            <circle cx="137" cy="150" r="8"/><circle cx="175" cy="150" r="8"/>
+          </g>
+          <g class="carbon-neutrons">
+            <circle cx="156" cy="116" r="8"/><circle cx="194" cy="116" r="8"/>
+            <circle cx="136" cy="133" r="8"/><circle cx="174" cy="133" r="8"/>
+            <circle cx="156" cy="150" r="8"/><circle cx="194" cy="150" r="8"/>
+          </g>
+          <g class="carbon-electrons">
+            <circle cx="106" cy="132" r="6"/><circle cx="224" cy="132" r="6"/>
+            <circle cx="89.34" cy="56.34" r="6"/><circle cx="240.66" cy="56.34" r="6"/>
+            <circle cx="89.34" cy="207.66" r="6"/><circle cx="240.66" cy="207.66" r="6"/>
+          </g>
+        </svg>
+        <figcaption><strong>Carbon-12 · shell model</strong>
+          <span class="atom-key"><span class="proton-key">6 protons</span><span class="neutron-key">6 neutrons</span><span class="electron-key">6 electrons (2,4)</span></span>
+        </figcaption>
+      </figure>
     </section>
 
     <section class="demo-section" aria-labelledby="demo-heading">
@@ -87,6 +109,33 @@
             <p>Explore why metals conduct electricity and heat, then compare how pure metal and an alloy respond to a hammer blow.</p>
             <ul><li>Electrical and thermal conduction</li><li>Pure metal and alloy hammer tests</li><li>Drag-and-drop GCSE quiz</li></ul>
             <a class="launch-button" href="metallic-bonding/">Open Metallic Bonding Lab</a>
+          </div>
+        </article>
+
+        <article class="demo-card salts-card">
+          <div class="card-visual salts-visual" aria-hidden="true">
+            <svg viewBox="0 0 370 210">
+              <path d="M117 182H244M159 179V49H210" fill="none" stroke="#748e9d" stroke-width="5" stroke-linecap="round"/>
+              <path d="M200 47H294L255 100v24h-13v-24Z" fill="#92cbda29" stroke="#bbdfec" stroke-width="2"/>
+              <path d="M208 48q39 14 77 0l-37 46Z" fill="#d3e2da" fill-opacity=".85"/>
+              <path d="M248 131v7" stroke="#6edcff" stroke-width="4" stroke-linecap="round"/>
+              <path d="M213 141h70l-6 42q-29 13-58 0Z" fill="#2f81a65e" stroke="#a4d6e5" stroke-width="2"/>
+              <path d="M220 165q28 7 56 0l-2 18q-26 9-52 0Z" fill="#56c9ee" fill-opacity=".67"/>
+              <ellipse cx="102" cy="156" rx="60" ry="13" fill="#b8cbcf" stroke="#f3f6f1" stroke-width="2"/>
+              <path d="M42 156q15 32 60 34 44-2 60-34-63 22-120 0Z" fill="#a3bec5"/>
+              <g fill="#78caf3" stroke="#b6f1ff" stroke-width="1.4">
+                <path d="M70 149l12-9 17 5-8 12-13 2Z"/>
+                <path d="M93 153l13-15 17 6-5 13-17 5Z"/>
+                <path d="M119 157l11-10 13 7-8 8-13 1Z"/>
+              </g>
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-meta"><span>GCSE</span><span>Required practical</span></div>
+            <h3>Making Salts Lab</h3>
+            <p>Choose a salt and prepare pure, dry crystals by reacting an insoluble base with an acid.</p>
+            <ul><li>Drag-and-drop equation builder</li><li>Interactive filtration and crystallisation</li><li>Personal revision feedback</li></ul>
+            <a class="launch-button" href="making-salts/">Open Making Salts Lab</a>
           </div>
         </article>
       </div>

@@ -82,6 +82,8 @@
     return lane.electrons;
   });
   const slipPlane = 218.5;
+  const hammerInset = 6;
+  const freeElectronSpeed = 84;
   const ionicOffset = 248;
   const swingTime = .72;
   const pureSlideLimit = 130;
@@ -127,10 +129,6 @@
     const low = Math.floor(point);
     return values[low] + (values[Math.min(low + 1, values.length - 1)] - values[low]) * (point - low);
   }
-  function layerShift(y) {
-    return lab.shift * limit((slipPlane + 5 - y) / 10, 0, 1);
-  }
-
   function modelReadout() {
     switch (lab.mode) {
       case "electricity":
@@ -270,7 +268,7 @@
     lab.paused = !lab.paused;
     if (lab.paused && lab.mode === "hammer") {
       lab.impact = 0;
-      lab.shift = topLayerShift();
+      setHammerShape(topLayerShift());
     }
     renderState();
   });
@@ -291,7 +289,7 @@
     const target = topLayerShift();
     if (lab.strikes === 1) firstStrike[lab.sample] = target;
     if (!alloy() && target === pureSlideLimit) lab.resetDelay = .75;
-    if (lab.paused) lab.shift = target;
+    if (lab.paused) setHammerShape(target);
     else lab.impact = swingTime;
     renderState();
   });
@@ -319,7 +317,9 @@
       if (lab.impact > 0) lab.impact = Math.max(0, lab.impact - dt);
       if (lab.impact < .4) {
         const recoil = alloy() ? 12 * Math.sin(Math.PI * lab.impact / .4) : 0;
-        lab.shift += (topLayerShift() + recoil - lab.shift) * (1 - Math.exp(-dt * 15));
+        const movement = (topLayerShift() + recoil - lab.shift) * (1 - Math.exp(-dt * 15));
+        const maxStep = freeElectronSpeed * dt;
+        lab.shift += limit(movement, -maxStep, maxStep);
       }
     }
     moveFreeElectrons(hotIons, dt);
@@ -411,9 +411,13 @@
       }
       const warmth = localHeat(electron.x);
       electron.warmth += (warmth - electron.warmth) * (1 - Math.exp(-dt * 5));
-      const velocity = 84 + electron.warmth * 86;
+      const velocity = freeElectronSpeed + electron.warmth * 86;
       const sidewaysPressure = Math.cos(electron.angle) * spacingY[index] - Math.sin(electron.angle) * spacingX[index];
       electron.angle += limit(sidewaysPressure / velocity * 11, -8, 8) * dt;
+      if (lab.mode === "hammer") {
+        moveHammerElectron(electron, velocity * dt);
+        continue;
+      }
       electron.x += Math.cos(electron.angle) * velocity * dt;
       electron.y += Math.sin(electron.angle) * velocity * dt;
       if (electron.y < top + 5 || electron.y > bottom - 5) {
@@ -425,6 +429,43 @@
         electron.angle = Math.PI - electron.angle;
       }
       if (hotIons) collideWithMetalIon(electron, hotIons);
+    }
+  }
+
+  function hammerXBounds(y) {
+    // A particle can cross the seam only where the shifted and stationary layers overlap.
+    const min = left + hammerInset + (y < slipPlane + hammerInset ? lab.shift : 0);
+    const max = right - hammerInset + (y <= slipPlane - hammerInset ? lab.shift : 0);
+    return [min, max];
+  }
+
+  function moveHammerElectron(electron, distance) {
+    const [minX, maxX] = hammerXBounds(electron.y);
+    const dx = Math.cos(electron.angle) * distance;
+    const dy = Math.sin(electron.angle) * distance;
+    const targetX = electron.x + dx;
+    const x = limit(targetX, minX, maxX);
+    const minY = x < left + lab.shift + hammerInset ? slipPlane + hammerInset : top + hammerInset;
+    const maxY = x > right - hammerInset ? slipPlane - hammerInset : bottom - hammerInset;
+    // Any movement forced by a shifting wall uses the same step budget as free motion.
+    const stepX = x - electron.x;
+    const maxStepY = Math.sqrt(Math.max(0, distance ** 2 - stepX ** 2));
+    const targetY = electron.y + limit(dy, -maxStepY, maxStepY);
+    electron.x = x;
+    electron.y = limit(targetY, minY, maxY);
+    const reflectedX = targetX < minX ? Math.abs(dx) : targetX > maxX ? -Math.abs(dx) : dx;
+    const reflectedY = targetY < minY ? Math.abs(dy) : targetY > maxY ? -Math.abs(dy) : dy;
+    electron.angle = Math.atan2(reflectedY, reflectedX);
+  }
+
+  function setHammerShape(shift) {
+    // Paused strikes and the trial reset change the sample shape in a single frame.
+    const change = shift - lab.shift;
+    lab.shift = shift;
+    for (const electron of electrons) {
+      const [minX, maxX] = hammerXBounds(electron.y);
+      const carried = electron.y < slipPlane ? change : 0;
+      electron.x = limit(electron.x + carried, minX, maxX);
     }
   }
 
@@ -719,7 +760,7 @@
     const changed = alloy() && ion.mixed;
     const nearChanged = alloy() && !changed && ion.neighbour;
     const blocksSlip = changed && (ion.row === 1 || ion.row === 2);
-    const siteX = ion.x + layerShift(ion.y) + (changed ? ion.variation * 4 : nearChanged ? 4 : 0);
+    const siteX = ion.x + (ion.y < slipPlane ? lab.shift : 0) + (changed ? ion.variation * 4 : nearChanged ? 4 : 0);
     const siteY = ion.y + (blocksSlip ? (ion.row === 1 ? 7 : -7) : changed ? ion.variation * 4 : nearChanged ? 5 : 0);
     const radius = blocksSlip ? 25 : changed ? (ion.variation > 0 ? 21 : 12) : 17;
     const warmth = localHeat(ion.x);
@@ -746,10 +787,7 @@
 
   function drawMetalElectrons() {
     for (const electron of electrons) {
-      const y = electron.y;
-      const offset = y < slipPlane ? lab.shift : 0;
-      const x = limit(electron.x + layerShift(y), left + offset + 3, right + offset - 3);
-      const warmth = electron.warmth;
+      const { x, y, warmth } = electron;
       const colour = warmth > .35 ? "#ffdf9c" : "#acdefc";
       const trail = 7 + warmth * 10;
       line([[x - trail * Math.cos(electron.angle), y - trail * Math.sin(electron.angle)], [x, y]], warmth > .35 ? "#ffc47077" : "#82d5ff69", 1.5);
@@ -901,7 +939,7 @@
     lab.resetDelay = Math.max(0, lab.resetDelay - elapsed);
     if (lab.resetDelay > 0) return;
     lab.strikes = 0;
-    lab.shift = 0;
+    setHammerShape(0);
     lab.slideReset = true;
     renderState();
   }

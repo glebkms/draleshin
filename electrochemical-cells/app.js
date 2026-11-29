@@ -90,11 +90,11 @@ function update(){
   const volts=Math.abs(delta),rxn=reactionText(an,cath);
   const biasLog=rxn.n*F*volts/(2.303*R*state.temp);
   setRole("left",tie?"No net":rightCath?"Anode":"Cathode");setRole("right",tie?"No net":rightCath?"Cathode":"Anode");
-  $("voltage").textContent=volts.toFixed(3);$("svgVoltage").textContent=`${fmtSign(delta)} V`;
+  $("polarity").textContent="";$("voltage").textContent=fmtSign(delta);$("svgVoltage").textContent=`${fmtSign(delta)} V`;
   $("leftTerminal").textContent=tie?"LEFT 0":rightCath?"LEFT −":"LEFT +";$("rightTerminal").textContent=tie?"RIGHT 0":rightCath?"RIGHT +":"RIGHT −";
   $("cellCondition").textContent=tie?"No significant driving potential under these conditions":"Spontaneous direction shown · cathode is positive";
   $("directionPill").textContent=tie?"No net electron flow":`Electrons: ${an.side} → ${cath.side}`;
-  $("liveSummary").textContent=tie?"The adjusted half-cell potentials are effectively equal.":`${an.e.short} is oxidised; ${cath.e.name} is reduced.`;
+  $("liveSummary").textContent=tie?"The adjusted half-cell potentials are effectively equal.":`${an.e.redProd} loses electrons at the anode. ${cath.e.redReact} gains electrons at the cathode.`;
   $("oxidationEq").textContent=rxn.oxidation;$("reductionEq").textContent=rxn.reduction;$("netEq").textContent=tie?"No net reaction predicted":rxn.net;
   $("reactionTitle").textContent=rxn.same?`${an.e.short} concentration cell`:`${an.e.short}–${cath.e.short} spontaneous cell`;
   updateEquilibrium("left",L,rightCath?"anode":"cathode",biasLog,tie);
@@ -107,7 +107,7 @@ function update(){
 
 function updateWorking(L,Rr,delta,n){
   const metalLine=(label,d)=>d.e.she?`${label}: E = 0 + (RT/F) ln[H⁺] − (RT/2F) ln(pH₂) = ${fmtSign(d.E)} V`:`${label}: E = E° + (RT/${d.e.charge}F) ln[${d.e.ion}] = ${fmtSign(d.E)} V`;
-  $("working").innerHTML=`<p>${metalLine("Left",L)}</p><p>${metalLine("Right",Rr)}</p><p>E<sub>cell</sub> = E<sub>cathode</sub> − E<sub>anode</sub> = ${Math.abs(delta).toFixed(3)} V</p><p>T = ${state.temp.toFixed(2)} K · R = 8.314 J mol⁻¹ K⁻¹ · F = 96485 C mol⁻¹</p><p>The balanced overall reaction transfers ${n} mol e⁻ per reaction as written.</p>`;
+$("working").innerHTML=`<p>${metalLine("Left",L)}</p><p>${metalLine("Right",Rr)}</p><p>E<sub>cell</sub> = E<sub>right</sub> − E<sub>left</sub> = ${fmtSign(delta)} V</p><p>T = ${state.temp.toFixed(2)} K · R = 8.314 J mol⁻¹ K⁻¹ · F = 96485 C mol⁻¹</p><p>The balanced overall reaction transfers ${n} mol e⁻ per reaction as written.</p>`;
 }
 function updateLamp(volts,tie){
   const connected=state.load,plausible=connected&&!tie&&volts>=1.5;
@@ -126,7 +126,8 @@ function updateLamp(volts,tie){
 function renderParticles(rightCath,tie,openCircuit){
   const g=$("particles");g.replaceChildren();if(tie||openCircuit)return;
   const ns="http://www.w3.org/2000/svg",reverse=!rightCath;
-  const electronPath=reverse?[[940,130],[940,82],[260,82],[260,170]]:[[260,170],[260,82],[940,82],[940,130]];
+  const electronPath=[[286,350],[260,350],[260,82],[940,82],[940,350],[914,350]];
+  if(reverse) electronPath.reverse();
   // These points follow the salt bridge centreline, including its cubic bends.
   // Keeping each ion centred on this path prevents the particle circles from
   // cutting across the glass wall or appearing outside the bridge.
@@ -144,7 +145,7 @@ function renderParticles(rightCath,tie,openCircuit){
   for(let i=0;i<3;i++){
     makeParticle(g,ns,anodeElectrode.ion,"particle-metal-ion",oxidationPath,i/3,13,{fade:"ends",fill:anodeElectrode.solution,reaction:"oxidation"});
     makeParticle(g,ns,cathodeElectrode.ion,"particle-metal-ion",reductionPath,i/3,13,{fade:"ends",fill:cathodeElectrode.solution,reaction:"reduction"});
-    makeDeposit(g,ns,cathodeSurface,cathodeElectrode.color,i/3);
+    if(!cathodeElectrode.she) makeDeposit(g,ns,cathodeSurface,cathodeElectrode.color,i/3);
   }
 }
 function makeParticle(g,ns,label,cls,path,offset,r,options={}){

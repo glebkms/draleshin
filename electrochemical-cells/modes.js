@@ -1,40 +1,11 @@
-// Standard acid-electrolyte fuel cells. Potentials are rounded to 0.01 V.
-const fuels = {
-  hydrogen: {name:"Hydrogen", fuel:"H₂(g)", anode:"2H⁺(aq) + 2e⁻ ⇌ H₂(g)", potential:0,
-    notation:["Pt(s)","|","H₂(g)","|","H⁺(aq)"], net:"2H₂(g) + O₂(g) → 2H₂O(l)"},
-  methanol: {name:"Methanol", fuel:"CH₃OH(l)", anode:"CO₂(g) + 6H⁺(aq) + 6e⁻ ⇌ CH₃OH(l) + H₂O(l)", potential:0.02,
-    notation:["Pt(s)","|","CO₂(g)","|","CH₃OH, H₂O, H⁺ (solution)"], net:"2CH₃OH(l) + 3O₂(g) → 2CO₂(g) + 4H₂O(l)"}
-};
-const oxygenHalf="O₂(g) + 4H⁺(aq) + 4e⁻ ⇌ 2H₂O(l)";
-const oxygenNotation=["H⁺(aq)","|","O₂(g)","|","Pt(s)"];
-let fuelRunning=false;
-function renderFuel(){
-  const fuel=fuels[$("experiment").value];
-  document.body.classList.toggle("fuel-active",Boolean(fuel));
-  $("fuelView").hidden=!fuel;
-  if(!fuel)return;
-  $("fuelView").classList.toggle("running",fuelRunning);
-  $("fuelView").innerHTML=`<h2>${fuel.name}–oxygen fuel cell</h2>
-    <p>Acidic proton-exchange membrane · 298.15 K · standard activities and gas pressures</p>
-    <div class="fuel-wire">External circuit · electrons move left → right when connected</div>
-    <div class="fuel-diagram"><div><strong>Fuel anode (−)</strong><span>${fuel.fuel} supplied</span>${fuel===fuels.methanol?"CO₂ released":""}</div>
-      <div class="membrane">Membrane<br>H⁺ →</div><div><strong>Oxygen cathode (+)</strong><span>O₂ supplied</span>Water forms</div></div>
-    <p><b>Anode</b> · ${directed(fuel.anode,true)}</p><p><b>Cathode</b> · ${directed(oxygenHalf,false)}</p>
-    <p><b>Overall</b> · ${fuel.net}</p><div class="fuel-controls"><button id="fuelLoad">${fuelRunning?"Turn off":"Turn on"}</button>
-    <span>${fuelRunning?"Circuit closed":"Circuit open"} · Ideal EMF (right − left) <b>${fmtSign(1.23-fuel.potential,2)} V</b></span></div>`;
-  $("fuelLoad").onclick=()=>{fuelRunning=!fuelRunning;renderFuel()};
-}
 function directed(half,oxidation){
   const sides=half.split(" ⇌ ");
   return (oxidation?sides.reverse():sides).join(" → ");
 }
 function halfNotation(e){
-  return e.she?[...fuels.hydrogen.notation]:[e.redProd,"|",e.redReact];
+  return e.she?["Pt(s)","|","H₂(g)","|","H⁺(aq)"]:[e.redProd,"|",e.redReact];
 }
 function challengeData(){
-  const fuel=fuels[$("experiment").value];
-  if(fuel)return {summary:`Standard conditions. Left: ${fuel.name} fuel electrode (E° = ${fmtSign(fuel.potential,2)} V). Right: oxygen electrode (E° = +1.23 V). Acidic electrolyte.`,
-    delta:1.23-fuel.potential,left:directed(fuel.anode,true),right:directed(oxygenHalf,false),tokens:[...fuel.notation,"||",...oxygenNotation]};
   const l=sideData("left"),r=sideData("right"),delta=r.E-l.E;
   const halves=delta<0?[r.e,l.e]:[l.e,r.e];
   const describe=(side,d)=>`${side}: ${d.e.name}, E° = ${fmtSign(d.e.e0,2)} V, c = ${d.c.toPrecision(4)} mol dm⁻³${d.e.she?", H₂ pressure = "+d.p.toPrecision(4)+" bar":""}`;
@@ -50,10 +21,10 @@ function normalEquation(value){
 let challengeSerial=0;
 let activeScenario="";
 function openChallenge(){
-  const fingerprint=JSON.stringify([$("experiment").value,state.left,state.right,state.leftConc,state.rightConc,state.leftPressure,state.rightPressure,state.temp]);
+  const fingerprint=JSON.stringify([state.left,state.right,state.leftConc,state.rightConc,state.leftPressure,state.rightPressure,state.temp]);
   if(fingerprint===activeScenario)return;
   activeScenario=fingerprint;
-  if($("experiment").value==="galvanic" && Math.abs(sideData("right").E-sideData("left").E)<0.0005){
+  if(Math.abs(sideData("right").E-sideData("left").E)<0.0005){
     $("challengeView").innerHTML="<h2>At equilibrium</h2><p>Neither electrode has a net reaction. Choose two different potentials in Explore to start a scored challenge.</p>";
     return;
   }
@@ -85,9 +56,13 @@ function openChallenge(){
     question(`${i+2}. Write the ${side} half-equation`,`<p>Use the reaction direction and lowest whole-number coefficients. Type → or =. State symbols are optional.</p><input aria-label="${side} half-equation" placeholder="Enter half-equation">`,c=>c.querySelector("input").value.trim(),v=>normalEquation(v)===normalEquation(eq),eq);
   }
   const picked=[];
-  const card=question("4. Build the cell notation",'<p>Place the spontaneous anode first. Drag each tile into the answer, or tap tiles in order. Tap an answer tile to return it.</p><div class="token-row bank"></div><div class="token-row answer-tray" aria-label="Your notation"></div>',()=>picked.map(b=>b.textContent),v=>v.join(" ")===data.tokens.join(" "),data.tokens.join(" "),true);
+  const card=question("4. Build the cell notation",'<p>Place the spontaneous anode first. Choose the species and separators for this cell. Some tiles are extra. Drag or tap the tiles in order. Tap an answer tile to return it.</p><div class="token-row bank"></div><div class="token-row answer-tray" aria-label="Your notation"></div>',()=>picked.map(b=>b.textContent),v=>v.join(" ")===data.tokens.join(" "),data.tokens.join(" "),true);
   const bank=card.querySelector(".bank"),tray=card.querySelector(".answer-tray");
-  const tiles=data.tokens.map(label=>({label,key:Math.random()})).sort((a,b)=>a.key-b.key);
+  const otherMetals=Object.values(electrodes).filter(e=>
+    !e.she && !e.warning && !data.tokens.includes(e.redProd) && !data.tokens.includes(e.redReact)
+  ).map(e=>({e,key:Math.random()})).sort((a,b)=>a.key-b.key);
+  const extras=[otherMetals[0].e.redProd,otherMetals[1].e.redReact,otherMetals[2].e.redProd,otherMetals[3].e.redReact];
+  const tiles=[...data.tokens,...extras].map(label=>({label,key:Math.random()})).sort((a,b)=>a.key-b.key);
   const serial=++challengeSerial;
   for(const [i,tile] of tiles.entries()){
     const b=document.createElement("button");b.textContent=tile.label;b.draggable=true;b.id=`tile-${serial}-${i}`;bank.append(b);
@@ -105,8 +80,7 @@ function switchMode(challenge){
   if(challenge)openChallenge();
 }
 $("challengeMode").onclick=()=>switchMode(true);$("exploreMode").onclick=()=>switchMode(false);
-$("experiment").onchange=()=>{fuelRunning=false;renderFuel();if(!$("challengeView").hidden)openChallenge()};
-$("resetBtn").addEventListener("click",()=>{activeScenario="";$("experiment").value="galvanic";fuelRunning=false;renderFuel();switchMode(false)});
+$("resetBtn").addEventListener("click",()=>{activeScenario="";switchMode(false)});
 
 // The diagram and the settings panel edit the same half-cell selection.
 const picker=document.createElement("dialog");

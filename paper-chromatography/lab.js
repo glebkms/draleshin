@@ -120,7 +120,7 @@ function show(message = '', tone = '') {
       observation.textContent = 'Let the solvent front travel most of the way up the paper on your next run.';
       break;
     case 'overrun':
-      action.innerHTML = heading('The solvent reached the top', 'Once the solvent front reaches the top, you lose the clear wet–dry boundary. The spots can spread and the distance travelled by the solvent cannot be measured reliably.')
+      action.innerHTML = heading('The solvent reached the top', 'When the solvent reaches the top edge of the paper, the wet–dry boundary disappears. You can no longer measure how far the solvent front travelled from the baseline, so you cannot calculate a valid R<sub>f</sub> value.')
         + button('replace', 'Replace paper and solvent', 'primary', s.overrun < 1);
       observation.textContent = 'Stop before the solvent front reaches the top on your next run.';
       break;
@@ -140,14 +140,19 @@ function show(message = '', tone = '') {
       renderMeasurements();
       observation.textContent = 'The ruler starts at the baseline. Read to the solvent front or to the centre of the selected spot.';
       break;
-    case 'calculate':
-      action.innerHTML = heading('Calculate the R<sub>f</sub> values', 'Divide each spot’s distance by the solvent front distance. Both measurements start at the pencil baseline.')
-        + '<div class="equation" aria-label="Rf equals distance moved by the dye divided by the distance moved by the solvent"><b>R<sub>f</sub> =</b><span class="fraction"><span>distance moved by dye</span><span>distance moved by solvent</span></span></div>'
+    case 'calculate': {
+      const frontDistance = s.measurements.front;
+      const dye = s.rows[1];
+      const dyeDistance = s.measurements[dye.id];
+      action.innerHTML = heading('Calculate the R<sub>f</sub> values', 'Measure both distances from the pencil baseline. For each dye, measure to the centre of its spot.')
+        + '<div class="equation" role="math" aria-label="Rf equals distance travelled by the dye spot divided by distance travelled by the solvent front"><b>R<sub>f</sub> =</b><span class="fraction"><span>distance travelled by the dye spot</span><span>distance travelled by the solvent front</span></span></div>'
+        + `<p class="hint">For dye ${dye.label}, R<sub>f</sub> = ${dyeDistance} mm ÷ ${frontDistance} mm = ${(dyeDistance / frontDistance).toFixed(2)}.</p>`
         + resultsTable()
         + '<p class="hint">R<sub>f</sub> has no units because both distances are in millimetres. Values are shown to two decimal places.</p>'
         + `<div class="button-row">${button('identify', 'Identify the mixture')}</div>`;
       observation.textContent = 'Compare the Rf values of the two unknown spots with those of the three references from the same run.';
       break;
+    }
     case 'identify':
     case 'complete':
       renderQuestion();
@@ -200,7 +205,7 @@ function startDevelopment() {
     animate(1450, t => {
       s.overrun = t;
       paint();
-    }, () => show('The solvent front is now lost. Start a fresh run to get valid measurements.', 'warn'));
+    }, () => show('Replace the paper and solvent, then repeat the run.', 'warn'));
   }, true);
 }
 

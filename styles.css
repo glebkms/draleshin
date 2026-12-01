@@ -166,6 +166,8 @@ h1 {
 
 .salts-visual { display: grid; place-items: center; background: radial-gradient(ellipse at center, #1c4560, #071725 75%); }
 .salts-visual svg { width: min(82%, 390px); height: 94%; }
+.chromatography-visual { display: grid; place-items: center; background: radial-gradient(ellipse at center, #294857, #071725 75%); }
+.chromatography-visual svg { width: min(82%, 300px); height: 90%; }
 .metallic-visual { display: grid; place-items: center; background: radial-gradient(ellipse at center, #20374e, #071725 72%); }
 .metallic-lattice { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(.55rem, 1.4vw, 1.15rem); padding: 1rem; }
 .metallic-lattice b { display: grid; place-items: center; width: clamp(1.75rem, 3.6vw, 2.6rem); aspect-ratio: 1; border: 1px solid #f6c79c; border-radius: 50%; background: linear-gradient(140deg, #ffcb9c, #c88862); color: #4a302a; }

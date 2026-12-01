@@ -1,4 +1,4 @@
-import { apparatus, cursorMarkup, dyes, geometry } from './apparatus.js';
+import { apparatus, cursorMarkup, dyes, geometry } from './apparatus.js?v=2';
 
 const progress = document.querySelector('#progress');
 const scene = document.querySelector('#scene');
@@ -12,7 +12,7 @@ const stageNames = ['Prepare paper', 'Set up', 'Develop', 'Mark & dry', 'Measure
 const stagePhases = [
   ['line', 'drawing', 'spots'],
   ['depth', 'insert', 'flood', 'flooded'],
-  ['run', 'short', 'overrun'],
+  ['run', 'ink-spreading', 'ink-failed', 'short', 'overrun'],
   ['mark', 'marking', 'dry', 'drying'],
   ['measure', 'calculate'],
   ['identify', 'complete'],
@@ -23,14 +23,14 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let s;
 let frame = 0;
 
-function newRun(pair) {
+function newRun(pair, message = '') {
   cancelAnimationFrame(frame);
   s = {
     phase: 'line', pair, spotted: [], depth: 0, distance: 0, motion: 0,
-    overrun: 0, marked: false, spotIndex: null, target: null, cursor: 0,
-    measurements: {}, rows: [],
+    baselineTool: null, inkSpread: 0, overrun: 0, marked: false,
+    spotIndex: null, target: null, cursor: 0, measurements: {}, rows: [],
   };
-  show();
+  show(message);
 }
 
 function go(phase, message = '', tone = '') {
@@ -78,14 +78,16 @@ function show(message = '', tone = '') {
 
   switch (s.phase) {
     case 'line':
+      action.innerHTML = heading('Draw the baseline', 'Choose a tool to draw a line 20 mm above the bottom edge. The pen uses water-soluble ink.')
+        + `<div class="button-row">${button('draw-pencil', 'Draw with pencil')}${button('draw-pen', 'Draw with pen')}</div>`;
+      observation.textContent = 'The baseline is where all four samples will start.';
+      break;
     case 'drawing':
-      action.innerHTML = heading('Draw the baseline', 'Use the ruler to draw a horizontal pencil line 20 mm above the bottom edge of the chromatography paper.')
-        + button('line', s.phase === 'drawing' ? 'Drawing the line…' : 'Draw with pencil', 'primary', s.phase === 'drawing')
-        + '<details class="why"><summary>Why use pencil?</summary><p>Graphite does not dissolve in the water. Ink can dissolve and create extra spots on your chromatogram.</p></details>';
+      action.innerHTML = heading('Drawing the baseline', 'Use the ruler to keep the line straight.');
       observation.textContent = 'The baseline is where all four samples will start.';
       break;
     case 'spots':
-      action.innerHTML = heading('Add the four samples', 'Use a separate capillary tube for each sample. Put one small spot of each on the pencil line.')
+      action.innerHTML = heading('Add the four samples', 'Use a separate capillary tube for each sample. Put one small spot of each on the baseline.')
         + `<div class="spot-grid">${[0, 1, 2, 3].map(i =>
           `<button type="button" data-spot="${i}"${s.spotted.includes(i) || s.spotIndex != null ? ' disabled' : ''} aria-label="Add ${i === 3 ? 'unknown U' : 'dye ' + dyes[i].name + ', ' + dyes[i].colour}">${sample(i)}${s.spotted.includes(i) ? ' ✓' : ''}</button>`
         ).join('')}</div><div class="button-row">${button('setup', 'Set up the beaker', 'primary', s.spotted.length !== 4 || s.spotIndex != null)}</div>`;
@@ -105,6 +107,7 @@ function show(message = '', tone = '') {
     case 'flood':
     case 'flooded':
       action.innerHTML = heading('The spots are submerged', 'The spots dissolve directly into the water. The coloured plumes show dye leaving the paper and contaminating the solvent.')
+        + (s.baselineTool === 'pen' ? '<p>The pen ink also dissolves, so the original baseline is lost.</p>' : '')
         + button('replace', 'Replace paper and solvent', 'primary', s.phase === 'flood');
       observation.textContent = 'Use fresh water and a newly spotted sheet for the next attempt.';
       break;
@@ -113,6 +116,15 @@ function show(message = '', tone = '') {
         + button('stop', 'Stop and remove paper', 'stop')
         + '<details class="why"><summary>Why do the dyes separate?</summary><p>Water is the mobile phase and the paper is the stationary phase. Dyes that spend more time dissolved in the water travel further. Dyes that are more strongly attracted to the paper travel less far.</p></details>';
       observation.textContent = 'Water moves up the paper by capillary action. Watch the single spot in lane U split.';
+      break;
+    case 'ink-spreading':
+      action.innerHTML = heading('The pen ink is spreading', 'The rising water has reached the baseline. It dissolves the ink and carries it up the paper.');
+      observation.textContent = 'Watch the thin line widen into a band.';
+      break;
+    case 'ink-failed':
+      action.innerHTML = heading('The original baseline is lost', 'The ink has spread into a broad stain. You can no longer identify where the dyes started, so you cannot measure how far they travelled or calculate valid R<sub>f</sub> values.')
+        + button('replace', 'Restart with fresh paper');
+      observation.textContent = 'Use pencil on your next run. Graphite does not dissolve in water, so the baseline stays sharp.';
       break;
     case 'short':
       action.innerHTML = heading('The run was too short', 'The solvent front barely travelled. A longer run gives more clearly separated spots and makes the distances easier to measure.')
@@ -195,10 +207,28 @@ function move(duration, finish) {
 
 function startDevelopment() {
   const initial = (geometry.origin - (geometry.floor - geometry.scale * s.depth)) / geometry.scale;
+  const duration = 27000;
+  const distanceAt = elapsed => initial + (100 - initial) * Math.sqrt(elapsed / duration);
   s.distance = initial;
   go('run');
-  animate(27000, t => {
-    s.distance = initial + (100 - initial) * Math.sqrt(t);
+  if (s.baselineTool === 'pen') {
+    const timeToBaseline = duration * (-initial / (100 - initial)) ** 2;
+    animate(timeToBaseline, t => {
+      s.distance = distanceAt(t * timeToBaseline);
+      paint();
+    }, () => {
+      go('ink-spreading');
+      const spreadDuration = 2800;
+      animate(spreadDuration, t => {
+        s.inkSpread = t;
+        s.distance = distanceAt(timeToBaseline + t * spreadDuration);
+        paint();
+      }, () => go('ink-failed'));
+    }, true);
+    return;
+  }
+  animate(duration, t => {
+    s.distance = distanceAt(t * duration);
     paint();
   }, () => {
     go('overrun');
@@ -342,8 +372,9 @@ action.addEventListener('click', event => {
     action.querySelector(`[data-target="${s.target.id}"]`).focus();
   }
   switch (pressed.id) {
-    case 'line':
-      s.motion = 0;
+    case 'draw-pencil':
+    case 'draw-pen':
+      s.baselineTool = pressed.id === 'draw-pen' ? 'pen' : 'pencil';
       go('drawing');
       move(1050, () => go('spots'));
       break;
@@ -357,7 +388,7 @@ action.addEventListener('click', event => {
         if (s.depth === 30) {
           s.motion = 0;
           go('flood');
-          move(2500, () => go('flooded', 'The sample was washed off the paper. Keep the water below the pencil line when you retry.', 'warn'));
+          move(2500, () => go('flooded', 'The sample was washed off the paper. Keep the water below the baseline when you retry.', 'warn'));
         } else {
           startDevelopment();
         }
@@ -367,6 +398,11 @@ action.addEventListener('click', event => {
       stopDevelopment();
       break;
     case 'replace':
+      if (s.baselineTool === 'pen') {
+        newRun(s.pair, 'Use fresh water and draw a new baseline.');
+        document.querySelector('#action-title').focus({ preventScroll: true });
+        break;
+      }
       s.depth = 0;
       s.distance = 0;
       s.overrun = 0;

@@ -45,6 +45,27 @@ function pencil(x, y, angle) {
   </g>`;
 }
 
+function pen(x, y, angle) {
+  return `<g transform="translate(${x} ${y}) rotate(${angle})">
+    <path d="M0 0 7-2V2Z" fill="#25395f"/><path d="M7-2 17-5V5L7 2Z" fill="#bfd1e4"/>
+    <rect x="16" y="-5" width="88" height="10" rx="3" fill="#32629a"/>
+    <path d="M24-2h59m5-4h12" stroke="#9cc9e4" stroke-width="2" stroke-linecap="round"/>
+  </g>`;
+}
+
+function inkStain(progress) {
+  const x = left + 9;
+  const end = right - 9;
+  const rise = 21 * progress;
+  const y = origin - rise;
+  const width = 2 + 39 * progress;
+  return `<g id="ink-stain" fill="none" stroke-linecap="round">
+    <path d="M${x} ${y + rise * .18}Q239 ${y - rise * .45} 300 ${y - rise * .15}T${end} ${y - rise * .22}" stroke="#495e97" stroke-width="${width}" opacity="${.38 * progress}"/>
+    <path d="M${x + 3} ${y + rise * .08}Q239 ${y - rise * .24} 307 ${y + rise * .13}T${end - 4} ${y - rise * .31}" stroke="#333a73" stroke-width="${width * .63}" opacity="${.50 * progress}"/>
+    <path d="M${x + 12} ${y + rise * .32}Q241 ${y + rise * .23} 304 ${y - rise * .14}T${end - 8} ${y + rise * .2}" stroke="#302d65" stroke-width="${width * .27}" opacity="${.44 * progress}"/>
+  </g>`;
+}
+
 function horizontalRuler(y) {
   const marks = Array.from({ length: 24 }, (_, i) => {
     const x = 177 + i * 11;
@@ -135,18 +156,23 @@ function targetMarkup(target) {
 }
 
 export function apparatus(s) {
-  const inGlass = ['depth', 'insert', 'run', 'flood', 'flooded', 'overrun'].includes(s.phase);
+  const inkRun = s.phase === 'ink-spreading' || s.phase === 'ink-failed';
+  const inGlass = inkRun || ['depth', 'insert', 'run', 'flood', 'flooded', 'overrun'].includes(s.phase);
   const measuring = ['measure', 'calculate', 'identify', 'complete'].includes(s.phase);
   const offGlass = s.phase === 'depth' ? -62 : s.phase === 'insert' ? -62 * (1 - s.motion) : 0;
   const frontY = Math.max(top, origin - scale * (s.distance ?? 0));
   const waterY = floor - scale * s.depth;
-  const wetPaper = ['dry', 'mark', 'marking', 'run', 'short', 'overrun'].includes(s.phase);
+  const wetPaper = inkRun || ['dry', 'mark', 'marking', 'run', 'short', 'overrun'].includes(s.phase);
   const wetness = s.phase === 'drying' ? 1 - s.motion : Number(wetPaper);
   const flooded = s.phase === 'flood' || s.phase === 'flooded';
+  const inInk = s.baselineTool === 'pen';
+  const spread = inInk ? (flooded ? s.motion : s.inkSpread) : 0;
+  const baselineOpacity = .85 * Math.max(0, 1 - spread * 2);
   const beforeRun = ['line', 'drawing', 'spots', 'depth', 'insert'].includes(s.phase);
   const originEnd = left + 9 + (right - left - 18) * (s.phase === 'drawing' ? s.motion : 1);
   const frontEnd = left + 5 + (right - left - 10) * (s.phase === 'marking' ? s.motion : 1);
-  const title = measuring ? 'Chromatogram and ruler' : inGlass ? 'Chromatography beaker and paper' : 'Chromatography paper on the bench';
+  const title = inkRun ? 'Chromatography paper with a spreading ink stain'
+    : measuring ? 'Chromatogram and ruler' : inGlass ? 'Chromatography beaker and paper' : 'Chromatography paper on the bench';
   const labels = s.phase !== 'line' && s.phase !== 'drawing';
   return `<svg viewBox="0 0 620 480" role="${s.phase === 'measure' ? 'group' : 'img'}" aria-label="${title}" xmlns="http://www.w3.org/2000/svg">
     ${bench}
@@ -159,9 +185,10 @@ export function apparatus(s) {
       <g clip-path="url(#paper-clip)">
         ${wetness ? `<rect x="${left}" y="${frontY}" width="${right-left}" height="${bottom-frontY}" fill="url(#wet)" opacity="${wetness * .75}"/>` : ''}
         <rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" fill="url(#fibres)"/>
-        ${s.phase !== 'line' ? `<path d="M${left+9} ${origin}H${originEnd}" stroke="#4c4d52" stroke-width="1.7" opacity=".85"/>` : ''}
+        ${s.phase !== 'line' && baselineOpacity > 0 ? `<path id="baseline-line" d="M${left+9} ${origin}H${originEnd}" stroke="${inInk ? '#2c3468' : '#4c4d52'}" stroke-width="${inInk ? 2.3 : 1.7}" opacity="${baselineOpacity}"/>` : ''}
+        ${spread > 0 ? inkStain(spread) : ''}
         ${s.marked || s.phase === 'marking' ? `<path d="M${left+5} ${frontY}H${frontEnd}" stroke="#40444c" stroke-width="1.8"/>` : ''}
-        ${s.phase === 'run' || s.phase === 'mark' ? `<path d="M${left} ${frontY}H${right}" stroke="#226e89" stroke-width="1.5" stroke-dasharray="4 4" opacity=".9"/>` : ''}
+        ${s.phase === 'run' || s.phase === 'mark' || inkRun ? `<path d="M${left} ${frontY}H${right}" stroke="#226e89" stroke-width="1.5" stroke-dasharray="4 4" opacity=".9"/>` : ''}
         ${labels ? lanes.map((x, i) => `<text class="paper-text" text-anchor="middle" x="${x}" y="${origin+26}">${['A','B','C','U'][i]}</text>`).join('') : ''}
         ${beforeRun ? originalSpots(s) : flooded ? `<g opacity="${1 - s.motion * .94}">${originalSpots(s)}</g>` : resolvedSpots(s)}
       </g>
@@ -180,10 +207,10 @@ export function apparatus(s) {
     ${s.phase === 'depth'
       ? `<path d="M${left} ${origin}H${right}" stroke="#c7dbea" opacity=".8" stroke-dasharray="5 5"/>
         ${callout(17, 356, ['Baseline', 'when lowered'], `M122 ${origin}H${left}`)}`
-      : s.phase === 'insert' || s.phase === 'line' ? '' : callout(24, 357, ['Pencil', 'baseline'], `M91 365h${left-92}`)}
-    ${(s.phase === 'run' && s.distance > 11) || s.phase === 'mark' || s.marked ? callout(23, Math.max(51, frontY - 4), ['Solvent', 'front'], `M91 ${frontY}h${left-92}`) : ''}
+      : labels && s.phase !== 'insert' && !inkRun && spread === 0 ? callout(24, 357, [inInk ? 'Ink' : 'Pencil', 'baseline'], `M91 365h${left-92}`) : ''}
+    ${((s.phase === 'run' || inkRun) && s.distance > 11) || s.phase === 'mark' || s.marked ? callout(23, Math.max(51, frontY - 4), ['Solvent', 'front'], `M91 ${frontY}h${left-92}`) : ''}
     ${s.phase === 'line' || s.phase === 'drawing' ? `${horizontalRuler(origin + 2)}
-      ${pencil(s.phase === 'drawing' ? originEnd : left+13, origin, -36)}
+      ${s.phase === 'drawing' ? (inInk ? pen(originEnd, origin, -36) : pencil(originEnd, origin, -36)) : ''}
       ${callout(22, 408, ['20 mm'], `M110 ${origin}h30m-11 0v60m-19 0h30`)}` : ''}
     ${s.phase === 'spots' ? capillary(s) : ''}
     ${s.phase === 'marking' ? pencil(frontEnd, frontY, -29) : ''}

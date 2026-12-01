@@ -86,6 +86,7 @@ function spot(x, y, fill, radius, opacity = 1, blur = false) {
 }
 
 function resolvedSpots(s) {
+  const { dyes, pair, unknownFill } = s.samples;
   const risen = Math.max(0, s.distance ?? 0);
   const radius = 5.8 + risen / 60;
   const shift = s.overrun ? 12 * s.overrun : 0;
@@ -98,19 +99,21 @@ function resolvedSpots(s) {
   );
   const separation = Math.min(risen / 19, 1);
   return dyes.map((_, i) => shape(i, i)).join('')
-    + spot(lanes[3], origin, mixtureFill[s.pair.join(',')], 6.5, 1 - separation)
-    + `<g opacity="${separation}">${s.pair.map(i => shape(i, 3)).join('')}</g>`;
+    + spot(lanes[3], origin, unknownFill, 6.5, 1 - separation)
+    + `<g opacity="${separation}">${pair.map(i => shape(i, 3)).join('')}</g>`;
 }
 
 function originalSpots(s) {
-  return s.spotted.map(i => spot(lanes[i], origin, dyes[i]?.fill ?? mixtureFill[s.pair.join(',')], 6)).join('');
+  const { dyes, unknownFill } = s.samples;
+  return s.spotted.map(i => spot(lanes[i], origin, dyes[i]?.fill ?? unknownFill, 6)).join('');
 }
 
 function capillary(s) {
   if (s.spotIndex == null) return '';
   const x = lanes[s.spotIndex];
   const y = origin - 35 * (1 - Math.sin(Math.PI * s.motion));
-  const fill = dyes[s.spotIndex]?.fill ?? mixtureFill[s.pair.join(',')];
+  const { dyes, unknownFill } = s.samples;
+  const fill = dyes[s.spotIndex]?.fill ?? unknownFill;
   return `<g transform="translate(${x} ${y}) rotate(30)">
     <rect x="-3" y="-105" width="6" height="105" rx="2" fill="#e7f5fc" fill-opacity=".67" stroke="#6594aa" stroke-width="1.2"/>
     <path d="M0-20V-1" stroke="${fill}" stroke-width="2.6"/>
@@ -118,13 +121,14 @@ function capillary(s) {
 }
 
 function plumes(s, waterY) {
+  const { dyes, unknownFill } = s.samples;
   const t = s.motion;
   return s.spotted.map((i) => {
-    const fill = dyes[i]?.fill ?? mixtureFill[s.pair.join(',')];
+    const fill = dyes[i]?.fill ?? unknownFill;
     const x = lanes[i];
     return `<ellipse cx="${x}" cy="${origin + t * 33}" rx="${7 + t * 42}" ry="${6 + t * 23}" fill="${fill}" opacity="${.23 * Math.min(t * 5, 1)}"/>
       <ellipse cx="${x + (i - 1.5) * t * 14}" cy="${origin + 9 + t * 42}" rx="${5 + t * 21}" ry="${4 + t * 13}" fill="${fill}" opacity="${.32 * Math.min(t * 7, 1)}"/>`;
-  }).join('') + `<rect x="159" y="${waterY}" width="315" height="${floor-waterY}" fill="${mixtureFill[s.pair.join(',')]}" opacity="${t * .31}"/>`;
+  }).join('') + `<rect x="159" y="${waterY}" width="315" height="${floor-waterY}" fill="${unknownFill}" opacity="${t * .31}"/>`;
 }
 
 function verticalRuler() {

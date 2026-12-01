@@ -1,4 +1,4 @@
-import { apparatus, cursorMarkup, dyes, geometry } from './apparatus.js?v=2';
+import { apparatus, cursorMarkup, dyes as referenceDyes, geometry, mixtureFill } from './apparatus.js?v=3';
 
 const progress = document.querySelector('#progress');
 const scene = document.querySelector('#scene');
@@ -23,10 +23,29 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let s;
 let frame = 0;
 
-function newRun(pair, message = '') {
+function makeSamples(previousPair) {
+  const colourSources = referenceDyes.map((_, index) => index);
+  const sharedPair = Math.random() < .5 ? pairs[Math.floor(Math.random() * pairs.length)] : null;
+  if (sharedPair) {
+    const source = Math.floor(Math.random() * sharedPair.length);
+    colourSources[sharedPair[1 - source]] = sharedPair[source];
+  }
+
+  // Include one of the lookalike dyes, so the unknown is ambiguous by colour alone.
+  const possiblePairs = pairs.filter(pair => pair !== sharedPair && pair !== previousPair);
+  const pair = possiblePairs[Math.floor(Math.random() * possiblePairs.length)];
+  const dyes = referenceDyes.map((dye, index) => {
+    const { colour, fill } = referenceDyes[colourSources[index]];
+    return { ...dye, colour, fill };
+  });
+  const unknownFill = mixtureFill[pair.map(index => colourSources[index]).sort().join(',')];
+  return { dyes, pair, unknownFill, sharedColour: sharedPair !== null };
+}
+
+function newRun(samples, message = '') {
   cancelAnimationFrame(frame);
   s = {
-    phase: 'line', pair, spotted: [], depth: 0, distance: 0, motion: 0,
+    phase: 'line', samples, spotted: [], depth: 0, distance: 0, motion: 0,
     baselineTool: null, inkSpread: 0, overrun: 0, marked: false,
     spotIndex: null, target: null, cursor: 0, measurements: {}, rows: [],
   };
@@ -45,7 +64,7 @@ function swatch(dye) {
 
 function sample(i) {
   if (i === 3) return '<span class="sample-label"><b>U</b> Unknown</span>';
-  const dye = dyes[i];
+  const dye = s.samples.dyes[i];
   return `<span class="sample-label">${swatch(dye)}<b>${dye.name}</b> ${dye.colour}</span>`;
 }
 
@@ -86,13 +105,15 @@ function show(message = '', tone = '') {
       action.innerHTML = heading('Drawing the baseline', 'Use the ruler to keep the line straight.');
       observation.textContent = 'The baseline is where all four samples will start.';
       break;
-    case 'spots':
+    case 'spots': {
+      const { dyes } = s.samples;
       action.innerHTML = heading('Add the four samples', 'Use a separate capillary tube for each sample. Put one small spot of each on the baseline.')
         + `<div class="spot-grid">${[0, 1, 2, 3].map(i =>
           `<button type="button" data-spot="${i}"${s.spotted.includes(i) || s.spotIndex != null ? ' disabled' : ''} aria-label="Add ${i === 3 ? 'unknown U' : 'dye ' + dyes[i].name + ', ' + dyes[i].colour}">${sample(i)}${s.spotted.includes(i) ? ' ✓' : ''}</button>`
         ).join('')}</div><div class="button-row">${button('setup', 'Set up the beaker', 'primary', s.spotted.length !== 4 || s.spotIndex != null)}</div>`;
       observation.textContent = `${s.spotted.length} of 4 spots added. U contains two of the pure dyes.`;
       break;
+    }
     case 'depth':
     case 'insert':
       action.innerHTML = heading('Choose the solvent depth', 'Add water to the beaker, then lower the paper in. Check where the water level will sit relative to the spots.')
@@ -250,10 +271,11 @@ function stopDevelopment() {
 }
 
 function setUpMeasurements() {
+  const { dyes, pair } = s.samples;
   s.rows = [
     { id: 'front', label: 'Solvent front', exact: s.distance, x: geometry.right },
     ...dyes.map((dye, i) => ({ id: dye.name, label: dye.name, exact: s.distance * dye.rf, x: geometry.lanes[i] })),
-    ...s.pair.map((i, spot) => ({
+    ...pair.map((i, spot) => ({
       id: `U${spot + 1}`,
       label: spot === 0 ? 'U · lower spot' : 'U · upper spot',
       exact: s.distance * dyes[i].rf,
@@ -309,10 +331,12 @@ function resultsTable() {
 }
 
 function renderQuestion() {
+  const { dyes, pair, sharedColour } = s.samples;
   const done = s.phase === 'complete';
   action.innerHTML = heading(done ? 'Mixture identified' : 'Which two dyes were in U?', done
-    ? `U contains dye ${dyes[s.pair[0]].name} (${dyes[s.pair[0]].colour.toLowerCase()}) and dye ${dyes[s.pair[1]].name} (${dyes[s.pair[1]].colour.toLowerCase()}). Their R<sub>f</sub> values match the two spots in the unknown.`
-    : 'Compare both unknown spots with the pure dyes. Choose two dyes, then check your answer.')
+    ? `U contains dye ${dyes[pair[0]].name} (${dyes[pair[0]].colour.toLowerCase()}) and dye ${dyes[pair[1]].name} (${dyes[pair[1]].colour.toLowerCase()}). Their R<sub>f</sub> values match the two spots in the unknown.`
+    : 'Match each spot in U to a reference dye using its R<sub>f</sub> value. Choose two dyes, then check your answer.')
+    + (!done && sharedColour ? '<p class="hint">Two reference dyes have the same colour. Use their different R<sub>f</sub> values to tell them apart.</p>' : '')
     + resultsTable()
     + (done ? button('new-mixture', 'Try a different mixture')
       : `<div class="choices" role="group" aria-label="Choose two dyes">${dyes.map((dye, i) =>
@@ -320,7 +344,7 @@ function renderQuestion() {
       ).join('')}</div>${button('check', 'Check answer')}`);
 }
 
-document.querySelector('#restart').addEventListener('click', () => newRun(s.pair));
+document.querySelector('#restart').addEventListener('click', () => newRun(s.samples));
 
 action.addEventListener('input', event => {
   const input = event.target;
@@ -399,7 +423,7 @@ action.addEventListener('click', event => {
       break;
     case 'replace':
       if (s.baselineTool === 'pen') {
-        newRun(s.pair, 'Use fresh water and draw a new baseline.');
+        newRun(s.samples, 'Use fresh water and draw a new baseline.');
         document.querySelector('#action-title').focus({ preventScroll: true });
         break;
       }
@@ -440,7 +464,7 @@ action.addEventListener('click', event => {
       const selected = Array.from(action.querySelectorAll('input[name=answer]:checked'), input => Number(input.value));
       if (selected.length !== 2) {
         showStatus('Select two dyes.', 'warn');
-      } else if (selected.every(i => s.pair.includes(i))) {
+      } else if (selected.every(i => s.samples.pair.includes(i))) {
         go('complete', 'Correct. Both matches are on the same chromatogram and were developed in the same solvent.', 'good');
       } else {
         showStatus('Compare each U value with the three reference values. Look for an exact match for each spot.', 'warn');
@@ -448,12 +472,11 @@ action.addEventListener('click', event => {
       break;
     }
     case 'new-mixture': {
-      const alternatives = pairs.filter(pair => pair !== s.pair);
-      newRun(alternatives[Math.floor(Math.random() * alternatives.length)]);
+      newRun(makeSamples(s.samples.pair));
       action.querySelector('#action-title').focus({ preventScroll: true });
       break;
     }
   }
 });
 
-newRun(pairs[Math.floor(Math.random() * pairs.length)]);
+newRun(makeSamples());

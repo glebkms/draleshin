@@ -20,6 +20,7 @@ body { margin: 0; color: var(--ink); background: radial-gradient(ellipse at 46% 
 .brand-icon { flex: 0 0 50px; height: 50px; display: grid; place-items: center; border: 1px solid #40637b; border-radius: 13px; color: var(--cyan); background: #13334a; }
 .eyebrow { margin: 0 0 2px; color: var(--cyan); font-size: .875rem; font-weight: 650; letter-spacing: .04em; }
 h1 { font-size: clamp(1.66rem, 4vw, 2.65rem); letter-spacing: -.045em; line-height: 1.11; margin: 0; }
+.home-link { display: inline-block; margin-bottom: 4px; font-size: .875rem; font-weight: 650; }
 .intro { margin: 14px 0 21px; color: #cddbea; }
 button, input { font: inherit; }
 button { min-height: 44px; border: 1px solid #4a687f; border-radius: 9px; padding: 8px 14px; font-weight: 670; color: var(--ink); background: #1a344a; cursor: pointer; }

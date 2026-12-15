@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07131f">
-<meta name="description" content="Year 9 Chemistry Jeopardy: 30 single-question clues covering fundamental ideas, metals, reactivity and extraction. Teacher-controlled classroom game for 2–12 teams.">
+<meta name="description" content="Year 9 and Year 10 Chemistry Jeopardy: choose a question bank, with 30 single-question clues each. Teacher-controlled classroom game for 2–12 teams.">
 <title>Chemistry Jeopardy · Dr Gleb Aleshin</title>
 <style>
   :root{color-scheme:dark;background:#07131f;color:#e8f0fa;font-family:system-ui,-apple-system,sans-serif}
@@ -39,7 +39,7 @@
 <body>
 <div class="site-wrap">
 <nav class="site-nav" aria-label="Site navigation"><a href="../"><span class="site-mark" aria-hidden="true">GA</span> All chemistry resources</a><span>Classroom games</span></nav>
-<div id="chemistry-jeopardy-y9" aria-label="Interactive Year 9 Chemistry Jeopardy"></div>
+<div id="chemistry-jeopardy-y9" aria-label="Interactive Chemistry Jeopardy for Years 9 and 10"></div>
 <style>
 #chemistry-jeopardy-y9 {
   color-scheme: light dark;
@@ -64,6 +64,10 @@
 #chemistry-jeopardy-y9 [hidden] {display:none!important}
 #chemistry-jeopardy-y9 h1,#chemistry-jeopardy-y9 h2,#chemistry-jeopardy-y9 h3,#chemistry-jeopardy-y9 p {margin:0}
 #chemistry-jeopardy-y9 .cj-top {display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding-right:76px}
+#chemistry-jeopardy-y9 .cj-year-select {display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px}
+#chemistry-jeopardy-y9 .cj-year-label {font-size:12px;font-weight:750;color:var(--sub);padding:0 5px}
+#chemistry-jeopardy-y9 button.cj-year {border-color:transparent;background:transparent;min-height:42px;padding:7px 14px;font-size:15px;white-space:nowrap}
+#chemistry-jeopardy-y9 button.cj-year[aria-pressed=true] {background:var(--teal-bg);border-color:var(--teal);color:var(--teal);font-weight:800}
 #chemistry-jeopardy-y9 .cj-eyebrow {text-transform:uppercase;font-size:11px;letter-spacing:1.35px;font-weight:800;color:var(--teal);margin-bottom:4px}
 #chemistry-jeopardy-y9 h1 {font-size:clamp(23px,3.3vw,35px);line-height:1.08;letter-spacing:-1.1px;font-weight:800}
 #chemistry-jeopardy-y9 .cj-meta {font-size:12px;color:var(--sub);margin-top:5px}
@@ -146,7 +150,7 @@
 (() => {
 'use strict';
 const root=document.getElementById('chemistry-jeopardy-y9');
-const categories=[
+const year9Categories=[
   {
     "name": "Atomic structure",
     "label": "Atoms",
@@ -340,6 +344,202 @@ const categories=[
     ]
   }
 ];
+const year10Categories=[
+  {
+    "name": "Atomic models & isotopes",
+    "label": "Atomic models",
+    "group": "Atoms",
+    "questions": [
+      [
+        "Which subatomic particle did James Chadwick provide evidence for?",
+        "The neutron.",
+        "Neutrons are neutral particles in the nucleus."
+      ],
+      [
+        "How were electrons arranged in the plum pudding model of the atom?",
+        "Negative electrons were embedded in a ball of positive charge.",
+        "The model did not include a small central nucleus."
+      ],
+      [
+        "What change did Niels Bohr make to the nuclear model of the atom?",
+        "He proposed that electrons occupy specific energy levels (shells) at particular distances from the nucleus.",
+        "Electrons do not occupy just any distance from the nucleus."
+      ],
+      [
+        "In the alpha-particle scattering experiment, a very small number of alpha particles were deflected through large angles. What did this observation show about the atom?",
+        "It has a very small, dense, positively charged nucleus.",
+        "The positive alpha particles were strongly repelled; most passed through because the atom is mainly empty space. This evidence contradicted the plum pudding model."
+      ],
+      [
+        "Copper contains 69% copper-63 and 31% copper-65. Calculate its relative atomic mass.",
+        "63.62",
+        "(63 × 69 + 65 × 31) ÷ 100 = 63.62. Relative atomic mass is a weighted average, so it has no unit."
+      ]
+    ]
+  },
+  {
+    "name": "Periodic table & noble gases",
+    "label": "Periodic table & Group 0",
+    "group": "Periodic table",
+    "questions": [
+      [
+        "What is the name given to the elements in Group 0?",
+        "The noble gases.",
+        "Examples include helium, neon and argon."
+      ],
+      [
+        "Why did Mendeleev leave gaps in his periodic table?",
+        "He believed that some elements had not yet been discovered.",
+        "The gaps let him place elements with similar properties in the same groups and predict the properties of missing elements."
+      ],
+      [
+        "Why are noble gases very unreactive?",
+        "Their atoms have full outer electron shells.",
+        "Helium has two electrons in its full first shell; the other noble gases have eight outer-shell electrons."
+      ],
+      [
+        "Why was arranging elements strictly by relative atomic mass not always correct?",
+        "Isotopic abundances affect relative atomic mass, so mass order does not always match atomic number (proton number).",
+        "Relative atomic masses depend on isotopic abundances, so the two orders are not always the same. Mendeleev sometimes reversed the mass order to keep similar elements together."
+      ],
+      [
+        "Neon, argon and krypton have boiling points of −246°C, −186°C and −153°C. Which is the best estimate for xenon's boiling point: −270°C, −210°C or −110°C?",
+        "−110°C.",
+        "Boiling points increase down Group 0 as relative atomic mass increases. Xenon is below krypton and must have a higher (less negative) boiling point."
+      ]
+    ]
+  },
+  {
+    "name": "Halogens",
+    "label": "Halogens · Group 7",
+    "group": "Periodic table",
+    "questions": [
+      [
+        "How many electrons do halogen atoms have in their outer shell?",
+        "Seven.",
+        "This is why Group 7 elements have similar chemical reactions."
+      ],
+      [
+        "Write the molecular formula of bromine.",
+        "Br₂",
+        "Halogens exist as diatomic molecules, containing pairs of atoms."
+      ],
+      [
+        "Which has the highest boiling point: chlorine, bromine or iodine?",
+        "Iodine.",
+        "Melting and boiling points increase down Group 7."
+      ],
+      [
+        "Which halogen forms when bromine is added to potassium iodide solution?",
+        "Iodine.",
+        "Bromine is more reactive than iodine and displaces iodine from its iodide salt."
+      ],
+      [
+        "Write the balanced symbol equation for chlorine reacting with potassium bromide solution.",
+        "Cl₂ + 2KBr → 2KCl + Br₂",
+        "Chlorine is more reactive than bromine and displaces it from its salt. Accept state symbols if included."
+      ]
+    ]
+  },
+  {
+    "name": "Bonding & structures",
+    "label": "Bonding & structures",
+    "group": "Bonding",
+    "questions": [
+      [
+        "What type of bond is formed by sharing a pair of electrons?",
+        "A covalent bond.",
+        "A shared pair of electrons forms one covalent bond."
+      ],
+      [
+        "What force holds positive and negative ions together in a giant ionic lattice?",
+        "Strong electrostatic attraction between oppositely charged ions.",
+        "These attractive forces act in all directions in the lattice."
+      ],
+      [
+        "What holds a giant metallic structure together?",
+        "Strong electrostatic attraction between positive metal ions and delocalised electrons.",
+        "The outer electrons of metal atoms are free to move through the structure."
+      ],
+      [
+        "A model of an ionic compound contains 6 Mg²⁺ ions and 12 Cl⁻ ions. What is its empirical formula?",
+        "MgCl₂",
+        "The simplest whole-number ratio is 1 magnesium ion to 2 chloride ions."
+      ],
+      [
+        "Why does sodium chloride conduct electricity when molten but not when solid?",
+        "In molten sodium chloride, the ions are free to move and carry charge; in solid sodium chloride they are fixed in the lattice.",
+        "Ions, not electrons, carry charge in molten ionic compounds."
+      ]
+    ]
+  },
+  {
+    "name": "Materials & carbon structures",
+    "label": "Materials & carbon",
+    "group": "Properties",
+    "questions": [
+      [
+        "What is the name of a single layer of graphite?",
+        "Graphene.",
+        "Graphene is a single sheet of carbon atoms in a hexagonal giant covalent structure."
+      ],
+      [
+        "What is the name of the hollow, approximately spherical carbon molecule with the formula C₆₀?",
+        "Buckminsterfullerene.",
+        "It is a member of the fullerene family."
+      ],
+      [
+        "Why can graphite conduct electricity whereas diamond cannot?",
+        "Graphite has one delocalised electron per carbon atom that can carry charge; diamond has no delocalised electrons.",
+        "Each carbon in graphite forms three covalent bonds. Each carbon in diamond forms four."
+      ],
+      [
+        "Why is an alloy usually harder than the pure metal?",
+        "Different-sized atoms distort the regular layers, making it harder for the layers to slide past each other.",
+        "The smaller or larger atoms disrupt the arrangement of atoms in the pure metal."
+      ],
+      [
+        "Why does silicon dioxide have a much higher melting point than carbon dioxide?",
+        "Silicon dioxide has a giant covalent structure with many strong covalent bonds that must be overcome. Carbon dioxide is made of small molecules with relatively weak intermolecular forces.",
+        "Melting a simple molecular substance overcomes forces between molecules, not the covalent bonds within them."
+      ]
+    ]
+  },
+  {
+    "name": "Mixtures & separation",
+    "label": "Separation & purity",
+    "group": "Techniques",
+    "questions": [
+      [
+        "What is the name for a mixture designed to make a useful product?",
+        "A formulation.",
+        "Examples include paints, medicines and fertilisers, in which components are mixed in carefully measured quantities."
+      ],
+      [
+        "Which physical separation technique separates insoluble sand from water?",
+        "Filtration.",
+        "The sand is retained by the filter and water passes through. Dissolved solids require a different method, such as crystallisation."
+      ],
+      [
+        "Sample A melts sharply at 80°C. Sample B melts over a range of 74–78°C. Which sample is more likely to be pure?",
+        "Sample A.",
+        "A pure substance has a specific melting point, whereas a mixture often melts over a range."
+      ],
+      [
+        "Which separation technique is most suitable for separating a mixture of ethanol and water into separate fractions?",
+        "Fractional distillation.",
+        "The liquids have different boiling points. A fractionating column helps separate liquids with relatively close boiling points; simple distillation can recover water from dissolved salt."
+      ],
+      [
+        "Two soluble dyes are separated by paper chromatography. Why does one dye travel further up the paper than the other?",
+        "It spends more time in the mobile solvent phase, or is less strongly attracted to the stationary paper phase.",
+        "Separation depends on the different distribution of substances between the stationary and mobile phases."
+      ]
+    ]
+  }
+];
+const banks={9:year9Categories,10:year10Categories};
+let year=9,categories=banks[year];
 const teamColours=['#3c8bdc','#13a49c','#d39b36','#9a72d6','#df7282','#79a04f','#ed8b53','#8294ed','#54b3bd','#c693cf','#94bf64','#e0bf68'];
 const minTeams=2,maxTeams=12,defaultTeamCount=6;
 const defaultName=i=>'Team '+(i+1);
@@ -355,8 +555,25 @@ const qdata=id=>{const c=categories[Math.floor(id/5)],r=id%5;return {category:c.
 const safe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-GB');
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,Math.floor(Number(v)||0)));
-const storageKey='draleshin-chemistry-jeopardy-v2';
-const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify({state:s}));}catch(e){/* Game remains playable without storage. */}};
+// Keep the existing Year 9 key so the original quiz and its saved game stay intact.
+const yearKeys={9:'draleshin-chemistry-jeopardy-v2',10:'draleshin-chemistry-jeopardy-year10-v1'};
+const activeYearKey='draleshin-chemistry-jeopardy-active-year';
+const yearSessions={};
+const persist=()=>{try{localStorage.setItem(yearKeys[year],JSON.stringify({state:s}));}catch(e){/* Game remains playable without storage. */}};
+function loadYearGame(){
+ try{const saved=localStorage.getItem(yearKeys[year]);if(saved)restore(JSON.parse(saved));}catch(e){/* A clean quiz remains available if storage is unavailable. */}
+}
+function switchYear(next){
+ if(![9,10].includes(next)||next===year||settingsOpen||namesOpen||resetOpen)return;
+ stopTimer();persist();yearSessions[year]={state:s,history,seconds};
+ year=next;categories=banks[year];
+ try{localStorage.setItem(activeYearKey,String(year));}catch(e){}
+ const cached=yearSessions[year];
+ if(cached){s=cached.state;history=cached.history;seconds=cached.seconds;}
+ else{s=newState();history=[];initTimer();loadYearGame();}
+ settingsOpen=false;namesOpen=false;resetOpen=false;
+ render();
+}
 const checkpoint=()=>{history.push(clone(s));if(history.length>60)history.shift()};
 const eligible=(i,a=s.active)=>!!a&&!a.locked&&Number.isInteger(i)&&i>=0&&i<s.teams.length&&!a.attempted.includes(i)&&!a.passed.includes(i)&&(!a.daily||i===s.turn);
 const remainingTeams=(a=s.active)=>s.teams.map((_,i)=>i).filter(i=>eligible(i,a));
@@ -436,7 +653,7 @@ function namesHTML(){
 }
 function render(){
  const main=settingsOpen?settingsHTML():s.screen==='board'?boardHTML():s.screen==='wager'?wagerHTML():s.screen==='question'?questionHTML():leaderHTML();
- root.innerHTML='<header class="cj-top"><div><div class="cj-eyebrow">Chemical challenge · Year 9</div><h1>Chemistry Jeopardy</h1><div class="cj-meta">'+s.teams.length+' teams · 30 clues · 2 hidden Daily Doubles</div></div></header><div class="cj-actions" style="justify-content:space-between;margin-bottom:12px"><span class="cj-small">'+(s.screen==='board'?'Fundamentals & metals':s.screen==='leader'?'Game complete':'Question play')+'</span><div class="cj-actions"><button class="cj-quiet cursor-interaction" data-act="undo" '+(!history.length?'disabled':'')+'>Undo</button><button class="cj-quiet cursor-interaction" data-act="names-open" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Edit teams & names</button><button class="cj-quiet cursor-interaction" data-act="settings" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Settings</button><button class="cj-quiet cursor-interaction" data-act="reset-open">Restart</button></div></div>'+(resetOpen?'<div class="cj-warning" role="alert"><strong>Restart game?</strong> All scores and played clues will be cleared. Team names and settings will be kept.<div class="cj-actions" style="margin-top:8px"><button class="cj-negative cursor-interaction" data-act="reset-confirm">Yes, restart</button><button class="cursor-interaction" data-act="reset-cancel">Cancel</button></div></div>':'')+'<main>'+(namesOpen?namesHTML():'')+main+'</main>'+(!settingsOpen&&s.screen!=='leader'?teamsHTML():'')+(!settingsOpen&&s.screen==='board'?'<div class="cj-footer"><details class="cj-help"><summary>How to play</summary><p>Teams take turns choosing a clue. Allow discussion, then ask a spokesperson. Select the answering team and mark correct or incorrect; use Pass to another team to offer the same hidden-answer clue to a different eligible team without deducting points. Incorrect attempts also allow a steal before reveal. Reveal to review the science; close the clue to advance the choosing team. Daily Doubles require a wager. Show the leaderboard whenever lesson time runs out. Start the optional timer for any clue: a bell sounds at zero, but scoring always remains teacher-controlled.</p></details><button type="button" class="cj-primary cursor-interaction" data-act="leader-open" '+(namesOpen?'disabled':'')+'>Show leaderboard</button></div>':'');
+ root.innerHTML='<header class="cj-top"><div><div class="cj-eyebrow">Chemical challenge · Year '+year+'</div><h1>Chemistry Jeopardy</h1><div class="cj-meta">'+s.teams.length+' teams · 30 clues · 2 hidden Daily Doubles'+(year===10?' · Combined Science':'')+'</div></div><div class="cj-year-select" role="group" aria-label="Choose quiz year"><span class="cj-year-label">Quiz</span>'+[9,10].map(y=>'<button type="button" class="cj-year cursor-interaction" data-year="'+y+'" aria-pressed="'+(year===y)+'" '+(settingsOpen||namesOpen||resetOpen?'disabled':'')+'>Year '+y+'</button>').join('')+'</div></header><div class="cj-actions" style="justify-content:space-between;margin-bottom:12px"><span class="cj-small">'+(s.screen==='board'?(year===9?'Fundamentals & metals':'Atomic models · periodic table · bonding · separation'):s.screen==='leader'?'Game complete':'Question play')+'</span><div class="cj-actions"><button class="cj-quiet cursor-interaction" data-act="undo" '+(!history.length?'disabled':'')+'>Undo</button><button class="cj-quiet cursor-interaction" data-act="names-open" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Edit teams & names</button><button class="cj-quiet cursor-interaction" data-act="settings" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Settings</button><button class="cj-quiet cursor-interaction" data-act="reset-open">Restart</button></div></div>'+(resetOpen?'<div class="cj-warning" role="alert"><strong>Restart game?</strong> All scores and played clues will be cleared. Team names and settings will be kept.<div class="cj-actions" style="margin-top:8px"><button class="cj-negative cursor-interaction" data-act="reset-confirm">Yes, restart</button><button class="cursor-interaction" data-act="reset-cancel">Cancel</button></div></div>':'')+'<main>'+(namesOpen?namesHTML():'')+main+'</main>'+(!settingsOpen&&s.screen!=='leader'?teamsHTML():'')+(!settingsOpen&&s.screen==='board'?'<div class="cj-footer"><details class="cj-help"><summary>How to play</summary><p>Teams take turns choosing a clue. Allow discussion, then ask a spokesperson. Select the answering team and mark correct or incorrect; use Pass to another team to offer the same hidden-answer clue to a different eligible team without deducting points. Incorrect attempts also allow a steal before reveal. Reveal to review the science; close the clue to advance the choosing team. Daily Doubles require a wager. Show the leaderboard whenever lesson time runs out. Start the optional timer for any clue: a bell sounds at zero, but scoring always remains teacher-controlled.</p></details><button type="button" class="cj-primary cursor-interaction" data-act="leader-open" '+(namesOpen?'disabled':'')+'>Show leaderboard</button></div>':'');
 }
 function finish(){checkpoint();stopTimer();if(!s.used.includes(s.active.id))s.used.push(s.active.id);s.active=null;s.turn=(s.turn+1)%s.teams.length;s.selected=s.turn;s.screen=s.used.length===30?'leader':'board';render();persist()}
 function validate(el,min,max){let n=el.valueAsNumber;return Number.isInteger(n)&&n>=min&&n<=max}
@@ -448,6 +665,7 @@ function alterScore(correct){let a=s.active;if(!eligible(s.selected,a))return;ch
 }
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.year!==undefined){switchYear(Number(b.dataset.year));return}
  if(b.dataset.question!==undefined){const id=+b.dataset.question;if(s.screen!=='board'||namesOpen||s.used.includes(id))return;checkpoint();s.selected=s.turn;s.active={id,daily:s.dd.includes(id),value:qdata(id).points,revealed:false,locked:false,attempted:[],passed:[],outcome:''};s.screen=s.active.daily?'wager':'question';initTimer();render();persist();return}
  if(b.dataset.team!==undefined){let i=+b.dataset.team;if(s.screen==='board'&&!namesOpen&&i>=0&&i<s.teams.length){s.turn=i;s.selected=i}else if(s.screen==='question'&&!s.active.daily&&eligible(i)){s.selected=i}else return;render();persist();return}
  switch(b.dataset.act){
@@ -492,12 +710,13 @@ root.addEventListener('change',e=>{
   const i=Number(el.value);if(eligible(i)){s.selected=i;render();persist();}
  }
 });
-initTimer();render();
-try{const saved=localStorage.getItem(storageKey);if(saved)restore(JSON.parse(saved));}catch(e){/* Start a clean game if storage is unavailable. */}
+// Default to Year 9 on first visit; remember which quiz the teacher last chose.
+try{const last=Number(localStorage.getItem(activeYearKey));if([9,10].includes(last)){year=last;categories=banks[year];s=newState();}}catch(e){}
+initTimer();render();loadYearGame();
 })();
 </script>
 
-<footer class="site-footer"><span>© Dr Gleb Aleshin. Made with assistance of AI.</span><span>Year 9 chemistry revision</span></footer>
+<footer class="site-footer"><span>© Dr Gleb Aleshin. Made with assistance of AI.</span><span>Year 9 and Year 10 chemistry revision</span></footer>
 </div>
 </body>
 </html>

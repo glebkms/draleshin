@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07131f">
-<meta name="description" content="Year 9 Chemistry Jeopardy: 30 single-question clues covering fundamental ideas, metals, reactivity and extraction. Teacher-controlled classroom game for six teams.">
+<meta name="description" content="Year 9 Chemistry Jeopardy: 30 single-question clues covering fundamental ideas, metals, reactivity and extraction. Teacher-controlled classroom game for 2–12 teams.">
 <title>Chemistry Jeopardy · Dr Gleb Aleshin</title>
 <style>
   :root{color-scheme:dark;background:#07131f;color:#e8f0fa;font-family:system-ui,-apple-system,sans-serif}
@@ -91,13 +91,14 @@
 #chemistry-jeopardy-y9 button.cj-tile.used {opacity:1;color:#9eb2cf;background:#172c46;border-color:#2e4561;font-size:19px;box-shadow:none}
 #chemistry-jeopardy-y9 .cj-scorehead {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:15px 0 8px;flex-wrap:wrap}
 #chemistry-jeopardy-y9 .cj-scorehead h2 {font-size:15px;font-weight:800}
-#chemistry-jeopardy-y9 .cj-teams {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+#chemistry-jeopardy-y9 .cj-teams {display:grid;grid-template-columns:repeat(var(--team-columns,6),minmax(0,1fr));gap:7px}
 #chemistry-jeopardy-y9 button.cj-team {display:flex;flex-direction:column;text-align:left;gap:4px;min-width:0;align-items:stretch;padding:8px 9px;border-top:4px solid var(--team);background:var(--panel)}
 #chemistry-jeopardy-y9 button.cj-team[aria-pressed=true] {outline:2px solid var(--teal);outline-offset:0;background:var(--teal-bg)}
 #chemistry-jeopardy-y9 button.cj-team:disabled {opacity:1}
 #chemistry-jeopardy-y9 .cj-teamname {font-size:12px;overflow-wrap:anywhere;font-weight:750}
 #chemistry-jeopardy-y9 .cj-score {font-size:clamp(20px,3vw,27px);font-weight:850;line-height:1;letter-spacing:-.65px;font-variant-numeric:tabular-nums}
 #chemistry-jeopardy-y9 .cj-teamtag {font-size:10px;line-height:1.2;height:12px;color:var(--sub)}
+#chemistry-jeopardy-y9 .cj-teamtag.passed {color:var(--sub);font-style:italic}
 #chemistry-jeopardy-y9 .cj-teamtag.current {color:var(--teal);font-weight:800}
 #chemistry-jeopardy-y9 .cj-footer {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
 #chemistry-jeopardy-y9 .cj-room {background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,3vw,25px)}
@@ -126,7 +127,7 @@
 #chemistry-jeopardy-y9 .cj-help summary {font-size:12px;color:var(--sub);font-weight:650}
 #chemistry-jeopardy-y9 .cj-help p {font-size:12px;color:var(--sub);margin-top:7px}
 @media(max-width:680px) {
- #chemistry-jeopardy-y9 .cj-teams {grid-template-columns:repeat(3,minmax(0,1fr))}
+ #chemistry-jeopardy-y9 .cj-teams {grid-template-columns:repeat(var(--team-mobile-columns,3),minmax(0,1fr))}
  #chemistry-jeopardy-y9 .cj-category {grid-template-rows:62px repeat(5,49px)}
  #chemistry-jeopardy-y9 button.cj-tile {min-height:49px}
  #chemistry-jeopardy-y9 .cj-board {gap:4px;padding:5px}
@@ -339,15 +340,17 @@ const categories=[
     ]
   }
 ];
-const teamColours=['#3c8bdc','#13a49c','#d39b36','#9a72d6','#df7282','#79a04f'];
-const names=['Team 1','Team 2','Team 3','Team 4','Team 5','Team 6'];
+const teamColours=['#3c8bdc','#13a49c','#d39b36','#9a72d6','#df7282','#79a04f','#ed8b53','#8294ed','#54b3bd','#c693cf','#94bf64','#e0bf68'];
+const minTeams=2,maxTeams=12,defaultTeamCount=6;
+const defaultName=i=>'Team '+(i+1);
+const names=Array.from({length:defaultTeamCount},(_,i)=>defaultName(i));
 const clone=x=>JSON.parse(JSON.stringify(x));
 const newState=(settings={timer:45,penalty:true},teamNames=names)=>{
  const pool=categories.flatMap((c,i)=>[2,3,4].map(j=>i*5+j));
  for(let i=pool.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
- return {v:2,teams:teamNames.map(name=>({name,score:0})),used:[],dd:pool.slice(0,2),turn:0,selected:0,screen:'board',active:null,settings:clone(settings)};
+ return {v:3,teams:teamNames.map(name=>({name,score:0})),used:[],dd:pool.slice(0,2),turn:0,selected:0,screen:'board',active:null,settings:clone(settings)};
 };
-let s=newState(), history=[], timerId=null, seconds=0, running=false, settingsOpen=false, namesOpen=false, resetOpen=false;
+let s=newState(), history=[], timerId=null, seconds=0, running=false, settingsOpen=false, namesOpen=false, resetOpen=false, teamDraft=[], draftCount=defaultTeamCount, audioCtx=null;
 const qdata=id=>{const c=categories[Math.floor(id/5)],r=id%5;return {category:c.name,points:(r+1)*100,q:c.questions[r][0],a:c.questions[r][1],note:c.questions[r][2]}};
 const safe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en-GB');
@@ -355,49 +358,105 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,Math.floor(Number(v)||0)));
 const storageKey='draleshin-chemistry-jeopardy-v2';
 const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify({state:s}));}catch(e){/* Game remains playable without storage. */}};
 const checkpoint=()=>{history.push(clone(s));if(history.length>60)history.shift()};
+const eligible=(i,a=s.active)=>!!a&&!a.locked&&Number.isInteger(i)&&i>=0&&i<s.teams.length&&!a.attempted.includes(i)&&!a.passed.includes(i)&&(!a.daily||i===s.turn);
+const remainingTeams=(a=s.active)=>s.teams.map((_,i)=>i).filter(i=>eligible(i,a));
+function collectTeamDraft(){root.querySelectorAll('[data-name]').forEach(el=>{teamDraft[+el.dataset.name]=el.value.trim().slice(0,26)});}
+function prepareBell(){
+ try{
+  const AudioClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioClass)return;
+  if(!audioCtx||audioCtx.state==='closed')audioCtx=new AudioClass();
+  if(audioCtx.state==='suspended'||audioCtx.state==='interrupted')audioCtx.resume().catch(()=>{});
+ }catch(e){/* The visual TIME indicator still works if sound is unavailable. */}
+}
+function ringBell(){
+ try{
+  if(!audioCtx||audioCtx.state!=='running')return;
+  const start=audioCtx.currentTime;
+  // Two short, resonant strikes: a bright bell with a gentle decay.
+  for(const offset of [0,0.23]){
+   for(const [frequency,volume] of [[880,0.16],[1320,0.065],[2112,0.028]]){
+    const tone=audioCtx.createOscillator(),gain=audioCtx.createGain(),t=start+offset;
+    tone.type='sine';tone.frequency.value=frequency;
+    gain.gain.setValueAtTime(0.0001,t);
+    gain.gain.exponentialRampToValueAtTime(volume,t+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.75);
+    tone.connect(gain);gain.connect(audioCtx.destination);
+    tone.start(t);tone.stop(t+0.78);
+   }
+  }
+ }catch(e){/* Keep the classroom game running if audio is unavailable. */}
+}
 function stopTimer(){clearInterval(timerId);timerId=null;running=false}
 function initTimer(){stopTimer();seconds=s.settings.timer;}
 function updateTimer(){const d=root.querySelector('#cj-count'),b=root.querySelector('[data-act="timer"]');if(d){d.textContent=seconds===0?'TIME':String(seconds);d.classList.toggle('expired',seconds===0)}if(b)b.textContent=running?'Pause':seconds===0?'Start again':'Start'}
-function actTimer(){if(running){stopTimer();updateTimer();return}if(seconds===0)seconds=s.settings.timer;if(!seconds)return;running=true;updateTimer();timerId=setInterval(()=>{seconds--;if(seconds<=0){seconds=0;stopTimer()}updateTimer()},1000)}
-function timerHTML(){if(!s.settings.timer)return '';return '<div class="cj-timer"><span class="cj-count '+(seconds===0?'expired':'')+'" id="cj-count" aria-label="Seconds remaining">'+(seconds===0?'TIME':seconds)+'</span><button type="button" data-act="timer">'+(running?'Pause':seconds===0?'Start again':'Start')+'</button><button type="button" data-act="timer-reset" aria-label="Reset timer">Reset timer</button></div>'}
-function restore(raw){let p=raw?.privateContent?.state||raw?.state;if(!p||p.v!==2||!Array.isArray(p.teams)||p.teams.length!==6||!Array.isArray(p.used)||!Array.isArray(p.dd)||!p.settings)return;
+function actTimer(){
+ if(running){stopTimer();updateTimer();return}
+ if(s.selected<0)return;
+ if(seconds===0)seconds=s.settings.timer;if(!seconds)return;
+ prepareBell();running=true;updateTimer();
+ timerId=setInterval(()=>{seconds--;if(seconds<=0){seconds=0;stopTimer();ringBell()}updateTimer()},1000);
+}
+function timerHTML(){if(!s.settings.timer)return '';return '<div class="cj-timer"><span class="cj-count '+(seconds===0?'expired':'')+'" id="cj-count" aria-label="Seconds remaining">'+(seconds===0?'TIME':seconds)+'</span><button type="button" data-act="timer" '+(s.selected<0?'disabled':'')+'>'+(running?'Pause':seconds===0?'Start again':'Start')+'</button><button type="button" data-act="timer-reset" aria-label="Reset timer">Reset timer</button></div>'}
+function restore(raw){
+ let p=raw?.privateContent?.state||raw?.state;
+ if(!p||![2,3].includes(p.v)||!Array.isArray(p.teams)||p.teams.length<minTeams||p.teams.length>maxTeams||!Array.isArray(p.used)||!Array.isArray(p.dd)||!p.settings)return;
  if(!p.teams.every(t=>typeof t.name==='string'&&Number.isFinite(t.score))||!p.used.every(n=>Number.isInteger(n)&&n>=0&&n<30)||!p.dd.every(n=>Number.isInteger(n)&&n>=0&&n<30)||!['board','wager','question','leader'].includes(p.screen))return;
  if(['wager','question'].includes(p.screen)&&(!p.active||!Number.isInteger(p.active.id)||p.active.id<0||p.active.id>=30||!Array.isArray(p.active.attempted)))return;
- s=clone(p);s.turn=clamp(s.turn,0,5);s.selected=clamp(s.selected,0,5);s.settings.timer=[0,30,45,60,90].includes(s.settings.timer)?s.settings.timer:45;s.settings.penalty=!!s.settings.penalty;history=[];settingsOpen=false;namesOpen=false;resetOpen=false;initTimer();render();
+ s=clone(p);s.v=3;
+ if(s.active){s.active.passed=Array.isArray(s.active.passed)?s.active.passed:[];}
+ s.turn=clamp(s.turn,0,s.teams.length-1);s.selected=clamp(s.selected,-1,s.teams.length-1);
+ if(s.screen==='board'||s.screen==='wager')s.selected=s.turn;
+ s.settings.timer=[0,30,45,60,90].includes(s.settings.timer)?s.settings.timer:45;s.settings.penalty=!!s.settings.penalty;
+ history=[];settingsOpen=false;namesOpen=false;resetOpen=false;initTimer();render();
 }
 function boardHTML(){return '<div class="cj-progressbar"><strong>Choose a category and points</strong><span class="cj-small">'+s.used.length+' / 30 played · '+(30-s.used.length)+' remaining</span></div><div class="cj-progress" role="progressbar" aria-label="Questions played" aria-valuenow="'+s.used.length+'" aria-valuemax="30"><span style="width:'+(s.used.length/30*100)+'%"></span></div><div class="cj-board">'+categories.map((c,i)=>'<section class="cj-category" aria-label="'+safe(c.name)+'"><div class="cj-catname"><small class="'+(i>=4?'metal':'')+'">'+c.group+'</small><span>'+safe(c.label)+'</span></div>'+c.questions.map((q,j)=>{let id=i*5+j,used=s.used.includes(id);return '<button type="button" class="cj-tile '+(used?'used':'cursor-interaction')+'" data-question="'+id+'" '+(used||namesOpen?'disabled':'')+' aria-label="'+safe(c.name)+', '+((j+1)*100)+' points'+(used?', played':'')+'">'+(used?'✓':(j+1)*100)+'</button>'}).join('')+'</section>').join('')+'</div>'}
-function teamsHTML(){let at=s.active;let inQuestion=s.screen==='question';let allow=s.screen==='board'&&!namesOpen||(inQuestion&&!at.locked&&!at.daily);
- return '<div class="cj-scorehead"><h2>Team scores</h2><span class="cj-small">'+(s.screen==='board'?'Select the team choosing the next clue':inQuestion&&!at.daily&&!at.locked?'Select the answering team':inQuestion&&at.daily?'Daily Double · only the choosing team answers':'6 teams · 4 pupils each')+'</span></div><div class="cj-teams">'+s.teams.map((t,i)=>{let active=(s.screen==='board'?s.turn:s.selected)===i,attempted=inQuestion&&at.attempted.includes(i),disabled=!allow||attempted;return '<button type="button" class="cj-team cursor-interaction" data-team="'+i+'" style="--team:'+teamColours[i]+'" aria-pressed="'+active+'" '+(disabled?'disabled':'')+'><span class="cj-teamname">'+safe(t.name)+'</span><span class="cj-score">'+fmt(t.score)+'</span><span class="cj-teamtag '+(active&&!attempted?'current':'')+'">'+(attempted?'Attempted':active&&s.screen==='board'?'▶ Choosing':active&&inQuestion?'▶ Answering':'&nbsp;')+'</span></button>'}).join('')+'</div>'}
+function teamsHTML(){
+ let at=s.active,inQuestion=s.screen==='question';
+ let allow=s.screen==='board'&&!namesOpen||(inQuestion&&!at.locked&&!at.daily);
+ let note=s.screen==='board'?'Select the team choosing the next clue':inQuestion&&!at.daily&&!at.locked?(s.selected<0?'Choose the next answering team below':'Select the answering team'):inQuestion&&at.daily?'Daily Double · only the choosing team answers':s.teams.length+' teams';
+ return '<div class="cj-scorehead"><h2>Team scores</h2><span class="cj-small">'+note+'</span></div><div class="cj-teams" style="--team-columns:'+Math.min(6,s.teams.length)+';--team-mobile-columns:'+Math.min(3,s.teams.length)+'">'+s.teams.map((t,i)=>{
+  let active=(s.screen==='board'?s.turn:s.selected)===i,attempted=inQuestion&&at.attempted.includes(i),passed=inQuestion&&at.passed.includes(i),disabled=!allow||attempted||passed;
+  return '<button type="button" class="cj-team cursor-interaction" data-team="'+i+'" style="--team:'+teamColours[i]+'" aria-pressed="'+active+'" '+(disabled?'disabled':'')+'><span class="cj-teamname">'+safe(t.name)+'</span><span class="cj-score">'+fmt(t.score)+'</span><span class="cj-teamtag '+(passed?'passed':active&&!attempted?'current':'')+'">'+(passed?'Passed':attempted?'Attempted':active&&s.screen==='board'?'▶ Choosing':active&&inQuestion?'▶ Answering':'&nbsp;')+'</span></button>'
+ }).join('')+'</div>'
+}
 function maxDD(){return Math.max(qdata(s.active.id).points,s.teams[s.turn].score,0)}
 function wagerHTML(){const q=qdata(s.active.id);return '<div class="cj-room"><div class="cj-roomtop"><span class="cj-chip">'+safe(q.category)+'</span><span class="cj-small">Hidden bonus clue</span></div><div class="cj-daily"><h2>✦ Daily Double</h2><p>'+safe(s.teams[s.turn].name)+' plays alone. Lock a wager before the clue appears.</p></div><label class="cj-field" style="max-width:290px">Wager (0–'+fmt(maxDD())+' points)<input id="cj-ddwager" type="number" inputmode="numeric" step="1" min="0" max="'+maxDD()+'" value="'+q.points+'"></label><div class="cj-actions" style="margin-top:12px"><button class="cj-primary cursor-interaction" data-act="dd-lock">Lock wager & show clue</button><button class="cj-quiet cursor-interaction" data-act="back-clue">Back to board</button></div><div id="cj-validation" role="alert"></div></div>'}
-function questionHTML(){const q=qdata(s.active.id),a=s.active,v=a.value;let selectable=!a.locked&&!a.attempted.includes(s.selected);let details=a.locked?a.outcome:(a.attempted.length&&!a.revealed?'An incorrect attempt has been recorded. Select another team for a steal, or finish.':'Choose the answering team below and assess their response.');
- return '<div class="cj-room"><div class="cj-roomtop"><span class="cj-chip">'+safe(q.category)+' · '+fmt(v)+' points'+(a.daily?' · Daily Double':'')+'</span>'+(a.revealed?'':timerHTML())+'</div><div class="cj-clue">'+safe(q.q)+'</div>'+(a.revealed?'<div class="cj-answer" aria-live="polite"><h3>Model answer</h3><p>'+safe(q.a)+'</p><p class="cj-rubric">'+safe(q.note)+'</p></div>':'<div class="cj-actions"><button type="button" class="cj-primary cursor-interaction" data-act="reveal">Reveal answer</button></div>')+'<div class="cj-scorecontrols"><p class="cj-small" aria-live="polite" style="margin-bottom:9px">'+safe(details)+'</p><div class="cj-actions">'+(!a.locked?'<button type="button" class="cj-primary cursor-interaction" data-act="correct" '+(!selectable?'disabled':'')+'>✓ Correct +'+fmt(v)+'</button><button type="button" class="cj-negative cursor-interaction" data-act="wrong" '+(!selectable?'disabled':'')+'>✗ Incorrect '+(a.daily||s.settings.penalty?'−'+fmt(v):'0')+'</button>':'')+(a.revealed?'<button type="button" class="cursor-interaction" data-act="finish">'+(a.locked?'Return to board':'Finish clue · no further points')+'</button>':'<button type="button" class="cj-quiet cursor-interaction" data-act="pass">Pass & reveal</button>')+(!a.revealed&&!a.locked&&a.attempted.length===0?'<button type="button" class="cj-quiet cursor-interaction" data-act="back-clue">Back to board (unplayed)</button>':'')+'</div></div></div>'}
+function questionHTML(){
+ const q=qdata(s.active.id),a=s.active,v=a.value,selectable=eligible(s.selected,a),passable=!a.daily&&!a.revealed&&selectable;
+ const details=a.locked?a.outcome:s.selected<0?'Passed — no points deducted. Choose the next answering team below.':(a.attempted.length&&!a.revealed?'An incorrect attempt has been recorded. Select another team for a steal, or finish.':'Choose the answering team below and assess their response.');
+ const passChoice=s.selected<0&&!a.revealed&&!a.locked?'<label class="cj-field" style="max-width:320px;margin:0 0 12px">Choose the next answering team<select id="cj-pass-team"><option value="">Select a team…</option>'+remainingTeams(a).map(i=>'<option value="'+i+'">'+safe(s.teams[i].name)+'</option>').join('')+'</select></label>':'';
+ return '<div class="cj-room"><div class="cj-roomtop"><span class="cj-chip">'+safe(q.category)+' · '+fmt(v)+' points'+(a.daily?' · Daily Double':'')+'</span>'+(a.revealed?'':timerHTML())+'</div><div class="cj-clue">'+safe(q.q)+'</div>'+(a.revealed?'<div class="cj-answer" aria-live="polite"><h3>Model answer</h3><p>'+safe(q.a)+'</p><p class="cj-rubric">'+safe(q.note)+'</p></div>':'<div class="cj-actions"><button type="button" class="cj-primary cursor-interaction" data-act="reveal">Reveal answer</button></div>')+'<div class="cj-scorecontrols"><p class="cj-small" aria-live="polite" style="margin-bottom:9px">'+safe(details)+'</p>'+passChoice+'<div class="cj-actions">'+(!a.locked?'<button type="button" class="cj-primary cursor-interaction" data-act="correct" '+(!selectable?'disabled':'')+'>✓ Correct +'+fmt(v)+'</button><button type="button" class="cj-negative cursor-interaction" data-act="wrong" '+(!selectable?'disabled':'')+'>✗ Incorrect '+(a.daily||s.settings.penalty?'−'+fmt(v):'0')+'</button>':'')+(!a.daily&&!a.revealed&&!a.locked?'<button type="button" class="cursor-interaction" data-act="pass" '+(!passable?'disabled':'')+'>Pass to another team</button>':'')+(a.revealed?'<button type="button" class="cursor-interaction" data-act="finish">'+(a.locked?'Return to board':'Finish clue · no further points')+'</button>':'<button type="button" class="cj-quiet cursor-interaction" data-act="skip">Skip clue & reveal</button>')+(!a.revealed&&!a.locked&&a.attempted.length===0&&a.passed.length===0?'<button type="button" class="cj-quiet cursor-interaction" data-act="back-clue">Back to board (unplayed)</button>':'')+'</div></div></div>'
+}
 function leaderHTML(){const sorted=s.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);const leaders=sorted.filter(t=>t.score===sorted[0].score);return '<div class="cj-room"><div class="cj-eyebrow">Leaderboard · '+s.used.length+' / 30 clues played</div><h2 style="font-size:clamp(24px,4vw,34px);line-height:1.15">'+(leaders.length===1?'Congratulations, '+safe(leaders[0].name)+'!':'Joint winners!')+'</h2><p class="cj-meta">'+(leaders.length===1?'Winning score: '+fmt(leaders[0].score)+' points':leaders.map(t=>safe(t.name)).join(' · ')+' · '+fmt(leaders[0].score)+' points each')+'</p><div style="margin-top:18px">'+sorted.map((t,i)=>'<div class="cj-leader"><span style="font-weight:800;color:var(--sub)">'+(sorted.findIndex(x=>x.score===t.score)+1)+'.</span><strong><span style="color:'+teamColours[t.i]+'">●</span> '+safe(t.name)+'</strong><span class="cj-score">'+fmt(t.score)+'</span></div>').join('')+'</div><div class="cj-actions" style="margin-top:14px"><button class="cj-primary cursor-interaction" data-act="leader-back">Return to board</button><button class="cursor-interaction" data-act="reset-open">Play again</button></div></div>'}
 function settingsHTML(){return '<div class="cj-room"><h2 style="font-size:20px">Teacher settings</h2><div class="cj-fieldgrid"><label class="cj-field">Countdown per clue<select id="cj-timer-setting">'+[0,30,45,60,90].map(x=>'<option value="'+x+'" '+(s.settings.timer===x?'selected':'')+'>'+(x===0?'Off':x+' seconds')+'</option>').join('')+'</select></label><label class="cj-field">Incorrect regular clue<select id="cj-penalty"><option value="true" '+(s.settings.penalty?'selected':'')+'>Subtract face value</option><option value="false" '+(!s.settings.penalty?'selected':'')+'>No deduction</option></select></label></div><p class="cj-small" style="margin-bottom:12px">Daily Doubles always use their wager for correct/incorrect answers.</p><div class="cj-actions"><button class="cj-primary cursor-interaction" data-act="settings-save">Save settings</button><button class="cj-quiet cursor-interaction" data-act="settings-close">Cancel</button></div><hr class="cj-divider"><h3 style="font-size:15px">Manual score correction</h3><div class="cj-fieldgrid"><label class="cj-field">Team<select id="cj-adjust-team">'+s.teams.map((t,i)=>'<option value="'+i+'">'+safe(t.name)+'</option>').join('')+'</select></label><label class="cj-field">Points to add or subtract<input id="cj-adjust-value" type="number" step="1" value="0"></label></div><button class="cursor-interaction" data-act="adjust">Apply correction</button></div>'}
-function namesHTML(){return '<div class="cj-room" style="margin-bottom:12px"><h2 style="font-size:20px">Write your team names</h2><p class="cj-meta">Six teams of four pupils</p><div class="cj-fieldgrid">'+s.teams.map((t,i)=>'<label class="cj-field">Team '+(i+1)+'<input data-name="'+i+'" maxlength="26" placeholder="Team name" value="'+safe(t.name)+'"></label>').join('')+'</div><div class="cj-actions"><button class="cj-primary cursor-interaction" data-act="names-save">Save team names</button><button class="cj-quiet cursor-interaction" data-act="names-close">Cancel</button></div></div>'}
+function namesHTML(){
+ const options=Array.from({length:maxTeams-minTeams+1},(_,j)=>minTeams+j).map(n=>'<option value="'+n+'" '+(n===draftCount?'selected':'')+'>'+n+' teams</option>').join('');
+ return '<div class="cj-room" style="margin-bottom:12px"><h2 style="font-size:20px">Set up your teams</h2><p class="cj-meta">Choose how many teams are playing and give each team a name.</p><label class="cj-field" style="max-width:260px;margin-top:12px">Number of teams<select id="cj-team-count">'+options+'</select></label><div class="cj-fieldgrid">'+teamDraft.slice(0,draftCount).map((name,i)=>'<label class="cj-field">Team '+(i+1)+'<input data-name="'+i+'" maxlength="26" placeholder="'+defaultName(i)+'" value="'+safe(name)+'"></label>').join('')+'</div>'+(draftCount<s.teams.length?'<p class="cj-warning">Removing teams will remove their scores. You can use Undo to restore them.</p>':'')+'<div class="cj-actions"><button class="cj-primary cursor-interaction" data-act="names-save">Save teams</button><button class="cj-quiet cursor-interaction" data-act="names-close">Cancel</button></div></div>'
+}
 function render(){
  const main=settingsOpen?settingsHTML():s.screen==='board'?boardHTML():s.screen==='wager'?wagerHTML():s.screen==='question'?questionHTML():leaderHTML();
- root.innerHTML='<header class="cj-top"><div><div class="cj-eyebrow">Chemical challenge · Year 9</div><h1>Chemistry Jeopardy</h1><div class="cj-meta">6 teams × 4 pupils · 30 clues · 2 hidden Daily Doubles</div></div></header><div class="cj-actions" style="justify-content:space-between;margin-bottom:12px"><span class="cj-small">'+(s.screen==='board'?'Fundamentals & metals':s.screen==='leader'?'Game complete':'Question play')+'</span><div class="cj-actions"><button class="cj-quiet cursor-interaction" data-act="undo" '+(!history.length?'disabled':'')+'>Undo</button><button class="cj-quiet cursor-interaction" data-act="names-open" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Edit team names</button><button class="cj-quiet cursor-interaction" data-act="settings" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Settings</button><button class="cj-quiet cursor-interaction" data-act="reset-open">Restart</button></div></div>'+(resetOpen?'<div class="cj-warning" role="alert"><strong>Restart game?</strong> All scores and played clues will be cleared. Team names and settings will be kept.<div class="cj-actions" style="margin-top:8px"><button class="cj-negative cursor-interaction" data-act="reset-confirm">Yes, restart</button><button class="cursor-interaction" data-act="reset-cancel">Cancel</button></div></div>':'')+'<main>'+(namesOpen?namesHTML():'')+main+'</main>'+(!settingsOpen&&s.screen!=='leader'?teamsHTML():'')+(!settingsOpen&&s.screen==='board'?'<div class="cj-footer"><details class="cj-help"><summary>How to play</summary><p>Teams take turns choosing a clue. Allow discussion, then ask a spokesperson. Select the answering team and mark correct or incorrect; untouched teams can steal before the answer is revealed. Reveal to review the science; close the clue to advance the choosing team. Daily Doubles require a wager. Show the leaderboard whenever lesson time runs out. The optional timer never scores automatically.</p></details><button type="button" class="cj-primary cursor-interaction" data-act="leader-open" '+(namesOpen?'disabled':'')+'>Show leaderboard</button></div>':'');
+ root.innerHTML='<header class="cj-top"><div><div class="cj-eyebrow">Chemical challenge · Year 9</div><h1>Chemistry Jeopardy</h1><div class="cj-meta">'+s.teams.length+' teams · 30 clues · 2 hidden Daily Doubles</div></div></header><div class="cj-actions" style="justify-content:space-between;margin-bottom:12px"><span class="cj-small">'+(s.screen==='board'?'Fundamentals & metals':s.screen==='leader'?'Game complete':'Question play')+'</span><div class="cj-actions"><button class="cj-quiet cursor-interaction" data-act="undo" '+(!history.length?'disabled':'')+'>Undo</button><button class="cj-quiet cursor-interaction" data-act="names-open" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Edit teams & names</button><button class="cj-quiet cursor-interaction" data-act="settings" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Settings</button><button class="cj-quiet cursor-interaction" data-act="reset-open">Restart</button></div></div>'+(resetOpen?'<div class="cj-warning" role="alert"><strong>Restart game?</strong> All scores and played clues will be cleared. Team names and settings will be kept.<div class="cj-actions" style="margin-top:8px"><button class="cj-negative cursor-interaction" data-act="reset-confirm">Yes, restart</button><button class="cursor-interaction" data-act="reset-cancel">Cancel</button></div></div>':'')+'<main>'+(namesOpen?namesHTML():'')+main+'</main>'+(!settingsOpen&&s.screen!=='leader'?teamsHTML():'')+(!settingsOpen&&s.screen==='board'?'<div class="cj-footer"><details class="cj-help"><summary>How to play</summary><p>Teams take turns choosing a clue. Allow discussion, then ask a spokesperson. Select the answering team and mark correct or incorrect; use Pass to another team to offer the same hidden-answer clue to a different eligible team without deducting points. Incorrect attempts also allow a steal before reveal. Reveal to review the science; close the clue to advance the choosing team. Daily Doubles require a wager. Show the leaderboard whenever lesson time runs out. Start the optional timer for any clue: a bell sounds at zero, but scoring always remains teacher-controlled.</p></details><button type="button" class="cj-primary cursor-interaction" data-act="leader-open" '+(namesOpen?'disabled':'')+'>Show leaderboard</button></div>':'');
 }
-function finish(){checkpoint();stopTimer();if(!s.used.includes(s.active.id))s.used.push(s.active.id);s.active=null;s.turn=(s.turn+1)%6;s.selected=s.turn;s.screen=s.used.length===30?'leader':'board';render();persist()}
+function finish(){checkpoint();stopTimer();if(!s.used.includes(s.active.id))s.used.push(s.active.id);s.active=null;s.turn=(s.turn+1)%s.teams.length;s.selected=s.turn;s.screen=s.used.length===30?'leader':'board';render();persist()}
 function validate(el,min,max){let n=el.valueAsNumber;return Number.isInteger(n)&&n>=min&&n<=max}
 function error(msg){let e=root.querySelector('#cj-validation');if(e)e.innerHTML='<p class="cj-warning">'+safe(msg)+'</p>'}
-function alterScore(correct){let a=s.active;if(a.locked||a.attempted.includes(s.selected))return;checkpoint();let team=s.teams[s.selected],delta=correct?a.value:(a.daily||s.settings.penalty?-a.value:0);team.score+=delta;
+function alterScore(correct){let a=s.active;if(!eligible(s.selected,a))return;checkpoint();let team=s.teams[s.selected],delta=correct?a.value:(a.daily||s.settings.penalty?-a.value:0);team.score+=delta;
  if(correct||a.daily||a.revealed){a.locked=true;a.revealed=true;a.outcome=team.name+(correct?' earned ':' lost ')+fmt(Math.abs(delta))+' points.';stopTimer();}
- else{a.attempted.push(s.selected);let next=s.teams.findIndex((_,i)=>!a.attempted.includes(i));if(next>=0){s.selected=next;if(!a.revealed)initTimer()}else{a.locked=true;a.revealed=true;a.outcome='All teams have attempted this clue.';stopTimer()}}
+ else{a.attempted.push(s.selected);let next=remainingTeams(a)[0]??-1;if(next>=0){s.selected=next;if(!a.revealed)initTimer()}else{a.locked=true;a.revealed=true;a.outcome='All teams have attempted or passed this clue.';stopTimer()}}
  render();persist();
 }
 root.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
- if(b.dataset.question!==undefined){const id=+b.dataset.question;if(s.screen!=='board'||namesOpen||s.used.includes(id))return;checkpoint();s.selected=s.turn;s.active={id,daily:s.dd.includes(id),value:qdata(id).points,revealed:false,locked:false,attempted:[],outcome:''};s.screen=s.active.daily?'wager':'question';initTimer();render();persist();return}
- if(b.dataset.team!==undefined){let i=+b.dataset.team;if(s.screen==='board'&&!namesOpen){s.turn=i;s.selected=i}else if(s.screen==='question'&&!s.active.daily&&!s.active.locked&&!s.active.attempted.includes(i)){s.selected=i}else return;render();persist();return}
+ if(b.dataset.question!==undefined){const id=+b.dataset.question;if(s.screen!=='board'||namesOpen||s.used.includes(id))return;checkpoint();s.selected=s.turn;s.active={id,daily:s.dd.includes(id),value:qdata(id).points,revealed:false,locked:false,attempted:[],passed:[],outcome:''};s.screen=s.active.daily?'wager':'question';initTimer();render();persist();return}
+ if(b.dataset.team!==undefined){let i=+b.dataset.team;if(s.screen==='board'&&!namesOpen&&i>=0&&i<s.teams.length){s.turn=i;s.selected=i}else if(s.screen==='question'&&!s.active.daily&&eligible(i)){s.selected=i}else return;render();persist();return}
  switch(b.dataset.act){
  case 'timer':actTimer();return;
  case 'timer-reset':initTimer();updateTimer();return;
  case 'undo':if(history.length){stopTimer();s=history.pop();settingsOpen=false;namesOpen=false;resetOpen=false;initTimer();render();persist()}return;
- case 'names-open':namesOpen=true;render();root.querySelector('[data-name]')?.focus();return;
+ case 'names-open':namesOpen=true;draftCount=s.teams.length;teamDraft=Array.from({length:maxTeams},(_,i)=>s.teams[i]?.name??defaultName(i));render();root.querySelector('#cj-team-count')?.focus();return;
  case 'names-close':namesOpen=false;render();return;
- case 'names-save':checkpoint();root.querySelectorAll('[data-name]').forEach(el=>s.teams[+el.dataset.name].name=el.value.trim().slice(0,26)||names[+el.dataset.name]);namesOpen=false;break;
+ case 'names-save':checkpoint();collectTeamDraft();s.teams=Array.from({length:draftCount},(_,i)=>({name:teamDraft[i]||defaultName(i),score:s.teams[i]?.score??0}));s.turn=s.turn<s.teams.length?s.turn:0;s.selected=s.turn;namesOpen=false;break;
  case 'settings':settingsOpen=true;render();return;
  case 'settings-close':settingsOpen=false;render();return;
  case 'settings-save':checkpoint();s.settings.timer=+root.querySelector('#cj-timer-setting').value;s.settings.penalty=root.querySelector('#cj-penalty').value==='true';settingsOpen=false;initTimer();break;
@@ -407,8 +466,14 @@ root.addEventListener('click',e=>{
  case 'reset-confirm':checkpoint();s=newState(s.settings,s.teams.map(t=>t.name));resetOpen=false;settingsOpen=false;namesOpen=false;initTimer();break;
  case 'back-clue':checkpoint();stopTimer();s.screen='board';s.active=null;s.selected=s.turn;break;
  case 'dd-lock':{let el=root.querySelector('#cj-ddwager');if(!validate(el,0,maxDD())){error('Enter a whole-number wager between 0 and '+fmt(maxDD())+'.');return}checkpoint();s.active.value=el.valueAsNumber;s.screen='question';initTimer();break}
- case 'reveal':checkpoint();s.active.revealed=true;stopTimer();break;
- case 'pass':checkpoint();s.active.revealed=true;s.active.locked=true;s.active.outcome='Passed — no further points awarded.';stopTimer();break;
+ case 'reveal':checkpoint();s.active.revealed=true;if(s.selected<0){s.active.locked=true;s.active.outcome='Answer revealed — no points awarded.';}stopTimer();break;
+ case 'pass':{
+  const a=s.active;if(a.daily||a.revealed||!eligible(s.selected,a))return;
+  checkpoint();a.passed.push(s.selected);s.selected=-1;initTimer();
+  if(!remainingTeams(a).length){a.locked=true;a.revealed=true;a.outcome='All teams have passed or attempted this clue.';stopTimer();}
+  break;
+ }
+ case 'skip':checkpoint();s.active.revealed=true;s.active.locked=true;s.active.outcome='Skipped — no further points awarded.';stopTimer();break;
  case 'correct':alterScore(true);return;
  case 'wrong':alterScore(false);return;
  case 'finish':finish();return;
@@ -417,6 +482,15 @@ root.addEventListener('click',e=>{
  default:return;
  }
  render();persist();
+});
+root.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.id==='cj-team-count'&&namesOpen){
+  collectTeamDraft();draftCount=clamp(el.value,minTeams,maxTeams);render();root.querySelector('#cj-team-count')?.focus();
+ }
+ if(el.id==='cj-pass-team'&&s.screen==='question'&&el.value!==''){
+  const i=Number(el.value);if(eligible(i)){s.selected=i;render();persist();}
+ }
 });
 initTimer();render();
 try{const saved=localStorage.getItem(storageKey);if(saved)restore(JSON.parse(saved));}catch(e){/* Start a clean game if storage is unavailable. */}

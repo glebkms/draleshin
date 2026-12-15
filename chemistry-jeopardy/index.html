@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07131f">
-<meta name="description" content="Year 9 and Year 10 Chemistry Jeopardy: choose a question bank, with 30 single-question clues each. Teacher-controlled classroom game for 2–12 teams.">
+<meta name="description" content="Year 9, Year 10 and Year 13 Chemistry Jeopardy: choose a question bank, with 30 single-question clues each. Teacher-controlled classroom game for 2–12 teams.">
 <title>Chemistry Jeopardy · Dr Gleb Aleshin</title>
 <style>
   :root{color-scheme:dark;background:#07131f;color:#e8f0fa;font-family:system-ui,-apple-system,sans-serif}
@@ -39,7 +39,7 @@
 <body>
 <div class="site-wrap">
 <nav class="site-nav" aria-label="Site navigation"><a href="../"><span class="site-mark" aria-hidden="true">GA</span> All chemistry resources</a><span>Classroom games</span></nav>
-<div id="chemistry-jeopardy-y9" aria-label="Interactive Chemistry Jeopardy for Years 9 and 10"></div>
+<div id="chemistry-jeopardy-y9" aria-label="Interactive Chemistry Jeopardy for Years 9, 10 and 13"></div>
 <style>
 #chemistry-jeopardy-y9 {
   color-scheme: light dark;
@@ -538,7 +538,202 @@ const year10Categories=[
     ]
   }
 ];
-const banks={9:year9Categories,10:year10Categories};
+const year13Categories=[
+  {
+    "name": "Electrode potentials",
+    "label": "Electrode potentials",
+    "group": "Electrochemistry",
+    "questions": [
+      [
+        "What is the standard electrode potential of the standard hydrogen electrode?",
+        "0.00 V",
+        "By convention, the standard hydrogen electrode is the reference. Standard conditions are 298 K, 100 kPa and 1.00 mol dm⁻³ solution of ions."
+      ],
+      [
+        "Write the Fe³⁺/Fe²⁺ electrode half-equation using the IUPAC reduction convention.",
+        "Fe³⁺(aq) + e⁻ ⇌ Fe²⁺(aq)",
+        "IUPAC convention writes the more oxidised species on the left, with electrons added for reduction."
+      ],
+      [
+        "E°(Zn²⁺/Zn) = −0.76 V and E°(Cu²⁺/Cu) = +0.34 V. Calculate the standard EMF of the zinc–copper cell.",
+        "+1.10 V",
+        "E°cell = E°(more positive) − E°(less positive) = +0.34 − (−0.76) = +1.10 V."
+      ],
+      [
+        "Write the conventional cell representation of a magnesium–silver cell under standard conditions.\nE°(Mg²⁺/Mg) = −2.37 V\nE°(Ag⁺/Ag) = +0.80 V",
+        "Mg(s) | Mg²⁺(aq) || Ag⁺(aq) | Ag(s)",
+        "Oxidation is on the left; reduction is on the right. A single vertical line marks a phase boundary, and a double line represents the salt bridge."
+      ],
+      [
+        "Use these standard electrode potentials to write the balanced ionic equation for the thermodynamically feasible redox reaction.\nFe³⁺ + e⁻ ⇌ Fe²⁺     E° = +0.77 V\nI₂ + 2e⁻ ⇌ 2I⁻     E° = +0.54 V",
+        "2Fe³⁺(aq) + 2I⁻(aq) → 2Fe²⁺(aq) + I₂(s)",
+        "The Fe³⁺ half-equation operates as reduction; the iodide half-equation reverses for oxidation. E°cell = +0.23 V. Standard potentials indicate thermodynamic feasibility, not reaction rate."
+      ]
+    ]
+  },
+  {
+    "name": "Electrochemical cells & applications",
+    "label": "Cells & fuel cells",
+    "group": "Electrochemistry",
+    "questions": [
+      [
+        "What is the function of the salt bridge in an electrochemical cell?",
+        "It allows ions to move between the half-cells, completing the circuit and maintaining electrical neutrality.",
+        "Electrons travel through the external wire, not through the salt bridge."
+      ],
+      [
+        "What type of electrochemical cell generates electricity continuously while being supplied with fuel and oxidant, without electrical recharging?",
+        "A fuel cell.",
+        "A hydrogen–oxygen fuel cell produces water at the point of use; environmental impact also depends on how the hydrogen is obtained."
+      ],
+      [
+        "Write the negative-electrode half-equation during discharge of the simplified lithium cell in the specification.",
+        "Li(s) → Li⁺ + e⁻",
+        "Lithium is oxidised at the negative electrode. At the positive electrode: Li⁺ + CoO₂ + e⁻ → Li⁺[CoO₂]⁻."
+      ],
+      [
+        "Write the balanced reduction half-equation at the positive electrode of an alkaline hydrogen–oxygen fuel cell.",
+        "O₂ + 2H₂O + 4e⁻ → 4OH⁻",
+        "The negative-electrode oxidation is 2H₂ + 4OH⁻ → 4H₂O + 4e⁻. Equivalent balanced multiples are acceptable."
+      ],
+      [
+        "In a Zn | Zn²⁺ || Cu²⁺ | Cu cell, the Cu²⁺ concentration is lowered while other conditions remain constant. Explain why the cell EMF decreases.",
+        "Lowering [Cu²⁺] shifts the Cu²⁺ + 2e⁻ ⇌ Cu equilibrium towards the ions. The copper electrode potential becomes less positive, so the EMF decreases.",
+        "Lower [Cu²⁺] makes copper(II) ions less readily reduced. The Nernst equation is not required."
+      ]
+    ]
+  },
+  {
+    "name": "Born–Haber & enthalpy cycles",
+    "label": "Lattice & hydration",
+    "group": "Thermodynamics",
+    "questions": [
+      [
+        "Define the standard enthalpy of lattice formation.",
+        "The enthalpy change when one mole of an ionic solid is formed from its gaseous ions under standard conditions.",
+        "Lattice formation is exothermic; lattice dissociation is the reverse and is endothermic."
+      ],
+      [
+        "Write the equation representing the first electron affinity of chlorine.",
+        "Cl(g) + e⁻ → Cl⁻(g)",
+        "The first electron affinity refers to adding one electron to each of one mole of gaseous atoms."
+      ],
+      [
+        "An ionic compound has a lattice dissociation enthalpy of +780 kJ mol⁻¹ and a total enthalpy of hydration of −775 kJ mol⁻¹. Calculate its enthalpy of solution.",
+        "+5 kJ mol⁻¹",
+        "ΔHsolution = ΔHlattice dissociation + ΣΔHhydration = 780 − 775 = +5 kJ mol⁻¹."
+      ],
+      [
+        "A lattice formation enthalpy measured using a Born–Haber cycle is −920 kJ mol⁻¹, compared with a theoretical perfectly ionic value of −780 kJ mol⁻¹. What does this suggest about the bonding?",
+        "There is evidence of some covalent character in the ionic compound.",
+        "The experimental lattice formation is more exothermic than predicted for a perfect ionic model. Polarisation of anions by cations can contribute to covalent character."
+      ],
+      [
+        "Use the following enthalpy changes to calculate the lattice enthalpy of formation of NaCl. All values are in kJ mol⁻¹.\nΔHf(NaCl) = −411\nNa atomisation = +108\nCl atomisation = +121\nNa first ionisation energy = +496\nCl first electron affinity = −349",
+        "−787 kJ mol⁻¹",
+        "By Hess’s law: −411 = 108 + 121 + 496 − 349 + ΔHlattice formation. The sum before lattice formation is +376, so the lattice enthalpy of formation is −787 kJ mol⁻¹."
+      ]
+    ]
+  },
+  {
+    "name": "Entropy & Gibbs energy",
+    "label": "Entropy & Gibbs",
+    "group": "Thermodynamics",
+    "questions": [
+      [
+        "What condition must the Gibbs free-energy change (ΔG) satisfy for a reaction to be thermodynamically feasible?",
+        "ΔG ≤ 0",
+        "A negative ΔG favours the forward reaction; ΔG = 0 marks equilibrium."
+      ],
+      [
+        "Predict the sign of the entropy change when liquid ethanol evaporates.",
+        "Positive (ΔS > 0).",
+        "The gas has greater disorder and more accessible arrangements than the liquid."
+      ],
+      [
+        "Calculate ΔS° for N₂(g) + 3H₂(g) → 2NH₃(g), given the standard molar entropies: N₂ = 192, H₂ = 131, NH₃ = 193 J mol⁻¹ K⁻¹.",
+        "−199 J mol⁻¹ K⁻¹",
+        "ΔS° = ΣS°(products) − ΣS°(reactants) = 2(193) − [192 + 3(131)] = −199 J mol⁻¹ K⁻¹."
+      ],
+      [
+        "Calculate ΔG at 298 K for a reaction with ΔH = −92.4 kJ mol⁻¹ and ΔS = −199 J mol⁻¹ K⁻¹.",
+        "−33.1 kJ mol⁻¹",
+        "ΔS = −0.199 kJ mol⁻¹ K⁻¹. ΔG = ΔH − TΔS = −92.4 − 298(−0.199) = −33.098 kJ mol⁻¹."
+      ],
+      [
+        "For a reaction with ΔH = +85.0 kJ mol⁻¹ and ΔS = +150 J mol⁻¹ K⁻¹, calculate the minimum temperature at which it becomes feasible.",
+        "566.7 K (approximately 567 K)",
+        "At the boundary, ΔG = 0, so T = ΔH/ΔS = 85 000/150. ΔG becomes negative above this temperature, assuming ΔH and ΔS do not vary appreciably."
+      ]
+    ]
+  },
+  {
+    "name": "Aromatic chemistry",
+    "label": "Aromatic chemistry",
+    "group": "Organic chemistry",
+    "questions": [
+      [
+        "What is the shape of the benzene ring?",
+        "Planar (a flat, regular hexagon).",
+        "Each carbon is sp² hybridised; all six carbon–carbon bond lengths are equal and intermediate between a single and a double bond."
+      ],
+      [
+        "Why does benzene tend to undergo substitution rather than addition?",
+        "Substitution restores and retains the stabilising delocalised π system, whereas addition would destroy it.",
+        "The delocalised p electrons make the aromatic ring more stable than the hypothetical cyclohexa-1,3,5-triene model."
+      ],
+      [
+        "Cyclohexene has an enthalpy of hydrogenation of −120 kJ mol⁻¹. Benzene has an enthalpy of hydrogenation of −208 kJ mol⁻¹. Calculate benzene's extra stability relative to hypothetical cyclohexa-1,3,5-triene.",
+        "152 kJ mol⁻¹",
+        "The hypothetical value for three independent C=C bonds is 3(−120) = −360 kJ mol⁻¹. The actual hydrogenation is 152 kJ mol⁻¹ less exothermic."
+      ],
+      [
+        "Write the equation for generation of the nitronium ion, NO₂⁺, in the electrophilic substitution of benzene.",
+        "HNO₃ + H₂SO₄ ⇌ NO₂⁺ + HSO₄⁻ + H₂O",
+        "The nitronium ion is the electrophile; electrophilic attack and subsequent loss of H⁺ restore the aromatic ring."
+      ],
+      [
+        "Outline the electrophilic substitution mechanism for Friedel–Crafts acylation of benzene using ethanoyl chloride and AlCl₃.",
+        "CH₃COCl + AlCl₃ → CH₃CO⁺ + AlCl₄⁻.\nRing π electrons attack the acylium ion to form a positively charged intermediate. A C–H bond in the intermediate returns its electrons to the ring as H⁺ is lost, forming C₆H₅COCH₃.\nH⁺ + AlCl₄⁻ → HCl + AlCl₃.",
+        "For a drawn mechanism, look for a curly arrow from the delocalised ring to the electrophilic carbon, a positively charged intermediate and a curly arrow from C–H back to the ring. The catalyst is regenerated."
+      ]
+    ]
+  },
+  {
+    "name": "Kinetics",
+    "label": "Kinetics & rates",
+    "group": "Physical chemistry",
+    "questions": [
+      [
+        "Define activation energy.",
+        "The minimum energy that colliding particles must have for a reaction to occur.",
+        "Collisions with insufficient energy do not produce a reaction."
+      ],
+      [
+        "Why does increasing the pressure of reacting gases usually increase the reaction rate at constant temperature?",
+        "There are more particles per unit volume, so collisions occur more frequently.",
+        "The fraction of particles above the activation energy does not change if temperature is constant."
+      ],
+      [
+        "Describe the change to a Maxwell–Boltzmann energy distribution curve when the temperature is increased.",
+        "The peak becomes lower and moves to higher energy; the curve becomes more spread out.",
+        "The total area remains constant for the same number of molecules."
+      ],
+      [
+        "Why can a small increase in temperature cause a large increase in the rate of a reaction?",
+        "A much greater fraction of molecules has energy greater than or equal to the activation energy, so the frequency of successful collisions increases.",
+        "A small increase in collision frequency is not the main reason; the area beyond the activation energy on the distribution is much larger."
+      ],
+      [
+        "A catalyst is added to a gaseous reaction at constant temperature. Explain how the change can be represented on a Maxwell–Boltzmann distribution diagram.",
+        "The distribution curve is unchanged, but the activation-energy threshold moves to lower energy. A greater area of the curve lies beyond the threshold, increasing the rate.",
+        "A catalyst provides an alternative pathway with lower activation energy. It does not change the molecules’ energy distribution or get used up."
+      ]
+    ]
+  }
+];
+const banks={9:year9Categories,10:year10Categories,13:year13Categories};
+const quizYears=[9,10,13];
 let year=9,categories=banks[year];
 const teamColours=['#3c8bdc','#13a49c','#d39b36','#9a72d6','#df7282','#79a04f','#ed8b53','#8294ed','#54b3bd','#c693cf','#94bf64','#e0bf68'];
 const minTeams=2,maxTeams=12,defaultTeamCount=6;
@@ -556,7 +751,7 @@ const safe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const fmt=n=>Number(n).toLocaleString('en-GB');
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,Math.floor(Number(v)||0)));
 // Keep the existing Year 9 key so the original quiz and its saved game stay intact.
-const yearKeys={9:'draleshin-chemistry-jeopardy-v2',10:'draleshin-chemistry-jeopardy-year10-v1'};
+const yearKeys={9:'draleshin-chemistry-jeopardy-v2',10:'draleshin-chemistry-jeopardy-year10-v1',13:'draleshin-chemistry-jeopardy-year13-v1'};
 const activeYearKey='draleshin-chemistry-jeopardy-active-year';
 const yearSessions={};
 const persist=()=>{try{localStorage.setItem(yearKeys[year],JSON.stringify({state:s}));}catch(e){/* Game remains playable without storage. */}};
@@ -564,7 +759,7 @@ function loadYearGame(){
  try{const saved=localStorage.getItem(yearKeys[year]);if(saved)restore(JSON.parse(saved));}catch(e){/* A clean quiz remains available if storage is unavailable. */}
 }
 function switchYear(next){
- if(![9,10].includes(next)||next===year||settingsOpen||namesOpen||resetOpen)return;
+ if(!quizYears.includes(next)||next===year||settingsOpen||namesOpen||resetOpen)return;
  stopTimer();persist();yearSessions[year]={state:s,history,seconds};
  year=next;categories=banks[year];
  try{localStorage.setItem(activeYearKey,String(year));}catch(e){}
@@ -653,7 +848,7 @@ function namesHTML(){
 }
 function render(){
  const main=settingsOpen?settingsHTML():s.screen==='board'?boardHTML():s.screen==='wager'?wagerHTML():s.screen==='question'?questionHTML():leaderHTML();
- root.innerHTML='<header class="cj-top"><div><div class="cj-eyebrow">Chemical challenge · Year '+year+'</div><h1>Chemistry Jeopardy</h1><div class="cj-meta">'+s.teams.length+' teams · 30 clues · 2 hidden Daily Doubles'+(year===10?' · Combined Science':'')+'</div></div><div class="cj-year-select" role="group" aria-label="Choose quiz year"><span class="cj-year-label">Quiz</span>'+[9,10].map(y=>'<button type="button" class="cj-year cursor-interaction" data-year="'+y+'" aria-pressed="'+(year===y)+'" '+(settingsOpen||namesOpen||resetOpen?'disabled':'')+'>Year '+y+'</button>').join('')+'</div></header><div class="cj-actions" style="justify-content:space-between;margin-bottom:12px"><span class="cj-small">'+(s.screen==='board'?(year===9?'Fundamentals & metals':'Atomic models · periodic table · bonding · separation'):s.screen==='leader'?'Game complete':'Question play')+'</span><div class="cj-actions"><button class="cj-quiet cursor-interaction" data-act="undo" '+(!history.length?'disabled':'')+'>Undo</button><button class="cj-quiet cursor-interaction" data-act="names-open" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Edit teams & names</button><button class="cj-quiet cursor-interaction" data-act="settings" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Settings</button><button class="cj-quiet cursor-interaction" data-act="reset-open">Restart</button></div></div>'+(resetOpen?'<div class="cj-warning" role="alert"><strong>Restart game?</strong> All scores and played clues will be cleared. Team names and settings will be kept.<div class="cj-actions" style="margin-top:8px"><button class="cj-negative cursor-interaction" data-act="reset-confirm">Yes, restart</button><button class="cursor-interaction" data-act="reset-cancel">Cancel</button></div></div>':'')+'<main>'+(namesOpen?namesHTML():'')+main+'</main>'+(!settingsOpen&&s.screen!=='leader'?teamsHTML():'')+(!settingsOpen&&s.screen==='board'?'<div class="cj-footer"><details class="cj-help"><summary>How to play</summary><p>Teams take turns choosing a clue. Allow discussion, then ask a spokesperson. Select the answering team and mark correct or incorrect; use Pass to another team to offer the same hidden-answer clue to a different eligible team without deducting points. Incorrect attempts also allow a steal before reveal. Reveal to review the science; close the clue to advance the choosing team. Daily Doubles require a wager. Show the leaderboard whenever lesson time runs out. Start the optional timer for any clue: a bell sounds at zero, but scoring always remains teacher-controlled.</p></details><button type="button" class="cj-primary cursor-interaction" data-act="leader-open" '+(namesOpen?'disabled':'')+'>Show leaderboard</button></div>':'');
+ root.innerHTML='<header class="cj-top"><div><div class="cj-eyebrow">Chemical challenge · Year '+year+'</div><h1>Chemistry Jeopardy</h1><div class="cj-meta">'+s.teams.length+' teams · 30 clues · 2 hidden Daily Doubles'+(year===10?' · Combined Science':year===13?' · A-level':'')+'</div></div><div class="cj-year-select" role="group" aria-label="Choose quiz year"><span class="cj-year-label">Quiz</span>'+quizYears.map(y=>'<button type="button" class="cj-year cursor-interaction" data-year="'+y+'" aria-pressed="'+(year===y)+'" '+(settingsOpen||namesOpen||resetOpen?'disabled':'')+'>Year '+y+'</button>').join('')+'</div></header><div class="cj-actions" style="justify-content:space-between;margin-bottom:12px"><span class="cj-small">'+(s.screen==='board'?(year===9?'Fundamentals & metals':year===10?'Atomic models · periodic table · bonding · separation':'Electrochemistry · thermodynamics · aromatic chemistry · kinetics'):s.screen==='leader'?'Game complete':'Question play')+'</span><div class="cj-actions"><button class="cj-quiet cursor-interaction" data-act="undo" '+(!history.length?'disabled':'')+'>Undo</button><button class="cj-quiet cursor-interaction" data-act="names-open" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Edit teams & names</button><button class="cj-quiet cursor-interaction" data-act="settings" '+(settingsOpen||namesOpen||s.screen!=='board'?'disabled':'')+'>Settings</button><button class="cj-quiet cursor-interaction" data-act="reset-open">Restart</button></div></div>'+(resetOpen?'<div class="cj-warning" role="alert"><strong>Restart game?</strong> All scores and played clues will be cleared. Team names and settings will be kept.<div class="cj-actions" style="margin-top:8px"><button class="cj-negative cursor-interaction" data-act="reset-confirm">Yes, restart</button><button class="cursor-interaction" data-act="reset-cancel">Cancel</button></div></div>':'')+'<main>'+(namesOpen?namesHTML():'')+main+'</main>'+(!settingsOpen&&s.screen!=='leader'?teamsHTML():'')+(!settingsOpen&&s.screen==='board'?'<div class="cj-footer"><details class="cj-help"><summary>How to play</summary><p>Teams take turns choosing a clue. Allow discussion, then ask a spokesperson. Select the answering team and mark correct or incorrect; use Pass to another team to offer the same hidden-answer clue to a different eligible team without deducting points. Incorrect attempts also allow a steal before reveal. Reveal to review the science; close the clue to advance the choosing team. Daily Doubles require a wager. Show the leaderboard whenever lesson time runs out. Start the optional timer for any clue: a bell sounds at zero, but scoring always remains teacher-controlled.</p></details><button type="button" class="cj-primary cursor-interaction" data-act="leader-open" '+(namesOpen?'disabled':'')+'>Show leaderboard</button></div>':'');
 }
 function finish(){checkpoint();stopTimer();if(!s.used.includes(s.active.id))s.used.push(s.active.id);s.active=null;s.turn=(s.turn+1)%s.teams.length;s.selected=s.turn;s.screen=s.used.length===30?'leader':'board';render();persist()}
 function validate(el,min,max){let n=el.valueAsNumber;return Number.isInteger(n)&&n>=min&&n<=max}
@@ -711,12 +906,12 @@ root.addEventListener('change',e=>{
  }
 });
 // Default to Year 9 on first visit; remember which quiz the teacher last chose.
-try{const last=Number(localStorage.getItem(activeYearKey));if([9,10].includes(last)){year=last;categories=banks[year];s=newState();}}catch(e){}
+try{const last=Number(localStorage.getItem(activeYearKey));if(quizYears.includes(last)){year=last;categories=banks[year];s=newState();}}catch(e){}
 initTimer();render();loadYearGame();
 })();
 </script>
 
-<footer class="site-footer"><span>© Dr Gleb Aleshin. Made with assistance of AI.</span><span>Year 9 and Year 10 chemistry revision</span></footer>
+<footer class="site-footer"><span>© Dr Gleb Aleshin. Made with assistance of AI.</span><span>Year 9, Year 10 and Year 13 chemistry revision</span></footer>
 </div>
 </body>
 </html>
